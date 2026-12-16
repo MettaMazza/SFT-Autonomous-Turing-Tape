@@ -1,0 +1,14 @@
+cff-version: 1.2.0
+message: "If you use the Autonomous SFT Turing Tape or its zero-axiom Lean 4 halting proofs, please cite this work."
+title: "An Autonomous SFT Turing Tape with Integrated Halting Problem Resolution: Constructive Zero-Axiom Proofs in Lean 4 and Plain-English FoldProse"
+authors:
+  - family-names: Smith
+    given-names: Maria
+    affiliation: Ernos Labs
+    orcid: "https://orcid.org/0009-0006-4259-6932"
+doi: "10.5281/zenodo.25264127"
+url: "https://github.com/MettaMazza/SFT-Autonomous-Turing-Tape"
+repository-code: "https://github.com/MettaMazza/SFT-Autonomous-Turing-Tape"
+version: "1.0.0"
+date-released: "2026-12-16"
+license: "CC-BY-4.0"

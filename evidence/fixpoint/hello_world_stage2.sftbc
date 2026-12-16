@@ -1,0 +1,561 @@
+SFTBC 1
+FN find_fibres
+P target
+DO
+LV target
+UO LPR
+LT lo
+LV target
+UO UPR
+LT hi
+LV lo
+LV hi
+MR FibrePair
+F lower
+F upper
+END
+RT
+END
+FN parse_count
+P txt
+DO
+LV txt
+UO TEM
+IF
+MC ParseCountRes ParseErr EMPTY
+RT
+ELSE
+END
+LV txt
+PC 1
+BO CHC
+LT c1
+LV c1
+PC 49
+BO LT
+LV c1
+PC 57
+BO GT
+BO OR
+IF
+MC ParseCountRes ParseErr EMPTY
+RT
+ELSE
+END
+LV c1
+PC 48
+BO SUB
+LT acc
+PC 2
+LT idx
+WH
+LV txt
+LV idx
+BO THS
+DO
+LV txt
+LV idx
+BO CHC
+LT ch
+LV ch
+PC 48
+BO LT
+LV ch
+PC 57
+BO GT
+BO OR
+IF
+MC ParseCountRes ParseErr EMPTY
+RT
+ELSE
+END
+LV acc
+PC 10
+BO MUL
+LT scaled
+LV ch
+PC 48
+BO EQ
+IF
+LV scaled
+ST acc
+ELSE
+LV scaled
+LV ch
+PC 48
+BO SUB
+BO ADD
+ST acc
+END
+LV idx
+PC 1
+BO ADD
+ST idx
+END
+LV acc
+MC ParseCountRes ParseOk N 1
+RT
+END
+FN show_part_lab
+P target
+DO
+LV target
+CL find_fibres N 1
+LT fib
+LV target
+UO FLD
+LT folded
+PT "  --------------------------------------------------"
+SY
+PT "  Exact SFT Part x:         "
+LV target
+UO SHW
+BO JON
+SY
+PT "  Fold F(x):                "
+LV folded
+UO SHW
+BO JON
+SY
+PT "  Lower preimage (x/2):     "
+LV fib
+GF lower
+UO SHW
+BO JON
+SY
+PT "  Upper preimage (x+1)/2:   "
+LV fib
+GF upper
+UO SHW
+BO JON
+SY
+LV target
+UO PRP
+IF
+PT "  Riemann mirror (1 - x):   "
+LV target
+UO MIR
+UO SHW
+BO JON
+SY
+ELSE
+PT "  Riemann mirror (1 - x):   GUARDED AT 1/1 (SFT forbids zero!)"
+SY
+END
+LV target
+UO PDN
+LT q
+LV q
+LT odd_core
+PB F
+LT has_shift
+PC 1
+LT depth
+WH
+LV odd_core
+PC 2
+BO IMU
+DO
+LV odd_core
+PC 2
+BO QUO
+ST odd_core
+LV has_shift
+IF
+LV depth
+PC 1
+BO ADD
+ST depth
+ELSE
+PB T
+ST has_shift
+END
+END
+LV odd_core
+PC 1
+BO EQ
+IF
+LV has_shift
+IF
+PT "  Autonomous Tape Verdict:  HALTS AT 1/1 in "
+LV depth
+UO SHW
+PT " Fold step(s)!"
+BO JON
+BO JON
+SY
+ELSE
+PT "  Autonomous Tape Verdict:  ALREADY AT COMPLETE ONE (1/1)!"
+SY
+END
+ELSE
+PT "  Autonomous Tape Verdict:  PERIODIC ORBIT (odd core "
+LV odd_core
+UO SHW
+PT ", never reaches 1/1!)"
+BO JON
+BO JON
+SY
+END
+PT "  --------------------------------------------------"
+SY
+PC 1
+RT
+END
+FN prompt_part
+DO
+PT "  Enter positive numerator p (e.g. 3 for 3/8):"
+SY
+RL
+LT p_raw
+LV p_raw
+CL parse_count N 1
+LT pr
+LV pr
+CK
+ARM ParseErr
+DO
+PT "  (Using default 3/8 — SFT counts are strictly positive 1, 2, 3, ...)"
+SY
+PP 3 8
+RT
+END
+ARM ParseOk
+B p
+DO
+PT "  Enter positive denominator q >= p (e.g. 8 for 3/8):"
+SY
+RL
+LT q_raw
+LV q_raw
+CL parse_count N 1
+LT qr
+LV qr
+CK
+ARM ParseErr
+DO
+PT "  (Using default 3/8 — denominator must be a positive Count)"
+SY
+PP 3 8
+RT
+END
+ARM ParseOk
+B q
+DO
+LV p
+LV q
+BO GT
+IF
+PT "  (SFT Part requires p <= q; using default 3/8)"
+SY
+PP 3 8
+RT
+ELSE
+END
+LV p
+LV q
+BO MKP
+RT
+END
+END
+END
+END
+END
+FN show_welcome_showcase
+DO
+PT "========================================================"
+SY
+PT "    Hello, World! Welcome to FoldProse (SFT v4, v2.0)   "
+SY
+PT "   Zero Axioms | Self-Hosting | Plain-English SFT Lab   "
+SY
+PT "========================================================"
+SY
+PT ""
+SY
+PT "  [1] Exact Fold & 2-Fibre Preimages (no floats!):"
+SY
+PP 1 2
+LT half
+LV half
+CL find_fibres N 1
+LT fibres
+PT "      Target exact Part:      "
+LV half
+UO SHW
+BO JON
+SY
+PT "      Lower / Upper fibres:   "
+LV fibres
+GF lower
+UO SHW
+PT " and "
+LV fibres
+GF upper
+UO SHW
+BO JON
+BO JON
+BO JON
+SY
+PT "      Fold of both fibres:    "
+LV fibres
+GF lower
+UO FLD
+UO SHW
+PT " and "
+LV fibres
+GF upper
+UO FLD
+UO SHW
+BO JON
+BO JON
+BO JON
+SY
+PT ""
+SY
+PT "  [2] Riemann Mirror & Guarded Take (no semantic zero!):"
+SY
+PT "      mirror of 1/4:          "
+LV fibres
+GF lower
+UO MIR
+UO SHW
+BO JON
+SY
+PT "      take 1/4 from 3/4:      "
+LV fibres
+GF upper
+LV fibres
+GF lower
+BO TAK
+UO SHW
+BO JON
+SY
+PT ""
+SY
+PT "  [3] Oriented FoldScalar Cancellation & Exact SFT Physics:"
+SY
+PR 1 2
+UO FWD
+LT fwd
+LV fwd
+LV fwd
+BO SUB
+LT cancelled
+PT "      forward(1/2) - fwd(1/2): "
+LV cancelled
+UO SHW
+PT "  (is_empty_one = "
+LV cancelled
+UO IEO
+UO SHW
+PT ")"
+BO JON
+BO JON
+BO JON
+BO JON
+SY
+PR 503846395469 3676744786
+LT alpha_inv
+LV alpha_inv
+UO RNM
+LV alpha_inv
+UO RDN
+BO QUO
+LT alpha_whole
+LV alpha_inv
+UO RNM
+LV alpha_inv
+UO RDN
+BO HRM
+LT alpha_rem
+PT "      Exact SFT alpha^-1:     "
+LV alpha_inv
+UO SHW
+BO JON
+SY
+PT "      Integer quotient / rem: "
+LV alpha_whole
+UO SHW
+PT " (held rem "
+LV alpha_rem
+UO SHW
+PT ")"
+BO JON
+BO JON
+BO JON
+BO JON
+SY
+PT ""
+SY
+PT "  [4] Autonomous SFT Tape Preview:"
+SY
+PP 5 8
+LT t1
+LV t1
+UO FLD
+LT t2
+LV t2
+UO FLD
+LT t3
+LV t3
+UO FLD
+LT t4
+PT "      Dyadic 5/8 halts:       "
+LV t1
+UO SHW
+PT " -> "
+LV t2
+UO SHW
+PT " -> "
+LV t3
+UO SHW
+PT " -> "
+LV t4
+UO SHW
+BO JON
+BO JON
+BO JON
+BO JON
+BO JON
+BO JON
+BO JON
+SY
+PP 1 3
+LT o1
+LV o1
+UO FLD
+LT o2
+LV o2
+UO FLD
+LT o3
+PT "      Odd-core 1/3 orbits:    "
+LV o1
+UO SHW
+PT " -> "
+LV o2
+UO SHW
+PT " -> "
+LV o3
+UO SHW
+PT " (period 2!)"
+BO JON
+BO JON
+BO JON
+BO JON
+BO JON
+BO JON
+SY
+PC 1
+RT
+END
+FN main
+DO
+CL show_welcome_showcase EMPTY
+LT ok
+PT ""
+SY
+PT "  Try Live SFT Sandbox! Type: inspect (i) | cancel (c) | quit (q)"
+SY
+PB T
+LT active
+WH
+LV active
+DO
+PT "  FoldProse [inspect/cancel/quit]>"
+SY
+RL
+LT cmd
+LV cmd
+PT "inspect"
+BO EQ
+LV cmd
+PT "i"
+BO EQ
+BO OR
+LV cmd
+PT "fold"
+BO EQ
+BO OR
+LV cmd
+PT "f"
+BO EQ
+BO OR
+IF
+CL prompt_part EMPTY
+LT target
+LV target
+CL show_part_lab N 1
+LT done_lab
+ELSE
+LV cmd
+PT "cancel"
+BO EQ
+LV cmd
+PT "c"
+BO EQ
+BO OR
+IF
+CL prompt_part EMPTY
+LT target
+LV target
+UO PTR
+LT rat
+LV rat
+UO FWD
+LT f_sc
+LV rat
+UO CTR
+LT c_sc
+LV f_sc
+LV c_sc
+BO ADD
+LT sum_sc
+PT "  >> forward("
+LV rat
+UO SHW
+PT ") plus counter("
+LV rat
+UO SHW
+PT ") = "
+LV sum_sc
+UO SHW
+BO JON
+BO JON
+BO JON
+BO JON
+BO JON
+SY
+PT "  >> Exact zero-free cancellation: is_empty_one = "
+LV sum_sc
+UO IEO
+UO SHW
+BO JON
+SY
+ELSE
+LV cmd
+PT "quit"
+BO EQ
+LV cmd
+PT "q"
+BO EQ
+BO OR
+LV cmd
+UO TEM
+BO OR
+IF
+PB F
+ST active
+ELSE
+PT "  Commands: inspect (i) to test any fraction | cancel (c) for scalar cancellation | quit (q)"
+SY
+END
+END
+END
+END
+PT "  Thanks for exploring FoldProse at ErnosLabs.com!"
+SY
+PC 1
+RT
+END
+HALT

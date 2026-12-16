@@ -1,0 +1,2136 @@
+SFTBC 1
+FN tape_bit
+P x
+DO
+PP 1 2
+LT half
+LV x
+LV half
+BO GT
+RT
+END
+FN bit_char
+P b
+DO
+LV b
+IF
+PT "1"
+RT
+ELSE
+END
+PT "0"
+RT
+END
+FN tape_undo
+P y
+P b
+DO
+LV b
+IF
+LV y
+UO UPR
+RT
+ELSE
+END
+LV y
+UO LPR
+RT
+END
+FN push_left
+P l
+P b
+DO
+LV l
+LV b
+UO NOT
+CL tape_undo N 2
+RT
+END
+FN top_left
+P l
+DO
+LV l
+CL tape_bit N 1
+UO NOT
+RT
+END
+FN read_head
+P r
+DO
+LV r
+GF right_half
+CL tape_bit N 1
+RT
+END
+FN write_head
+P r
+P b
+DO
+LV r
+GF right_half
+UO FLD
+LV b
+CL tape_undo N 2
+LT new_right
+LV r
+GF left_half
+LV new_right
+MR TapeReg
+F left_half
+F right_half
+END
+RT
+END
+FN step_right
+P r
+DO
+LV r
+GF right_half
+CL tape_bit N 1
+LT hd
+LV r
+GF left_half
+LV hd
+CL push_left N 2
+LT nl
+LV r
+GF right_half
+UO FLD
+LT nr
+LV nl
+LV nr
+MR TapeReg
+F left_half
+F right_half
+END
+RT
+END
+FN step_left
+P r
+DO
+LV r
+GF left_half
+UO FLD
+LT nl
+LV r
+GF left_half
+CL top_left N 1
+LT lb
+LV r
+GF right_half
+LV lb
+CL tape_undo N 2
+LT nr
+LV nl
+LV nr
+MR TapeReg
+F left_half
+F right_half
+END
+RT
+END
+FN empty_tape
+DO
+PP 1 1
+LT one_part
+LV one_part
+LV one_part
+MR TapeReg
+F left_half
+F right_half
+END
+RT
+END
+FN encode_bits
+P bs
+DO
+LV bs
+UO LRV
+LT rev
+PP 1 1
+LT acc
+LV rev
+LT rem
+WH
+LV rem
+UO LEM
+UO NOT
+DO
+LV rem
+UO LHD
+LT b
+LV rem
+UO LTL
+ST rem
+LV acc
+LV b
+CL tape_undo N 2
+ST acc
+END
+LV acc
+RT
+END
+FN render_tape_window
+P r
+DO
+LV r
+GF left_half
+LT lcur
+PL
+LT lcells
+PC 1
+LT i
+WH
+LV i
+PC 4
+BO LE
+DO
+LV lcur
+CL top_left N 1
+LT b
+PT "["
+LV b
+CL bit_char N 1
+PT "]"
+BO JON
+BO JON
+LT tok
+LV lcells
+LV tok
+BO LPP
+ST lcells
+LV lcur
+UO FLD
+ST lcur
+LV i
+PC 1
+BO ADD
+ST i
+END
+LV lcells
+UO TJN
+LT left_str
+LV r
+GF right_half
+LT rcur
+LV rcur
+CL tape_bit N 1
+LT hb
+PT ">["
+LV hb
+CL bit_char N 1
+PT "]<"
+BO JON
+BO JON
+LT head_str
+LV rcur
+UO FLD
+ST rcur
+PL
+LT rcells
+PC 1
+LT j
+WH
+LV j
+PC 4
+BO LE
+DO
+LV rcur
+CL tape_bit N 1
+LT rb
+PT "["
+LV rb
+CL bit_char N 1
+PT "]"
+BO JON
+BO JON
+LT rtok
+LV rcells
+LV rtok
+BO LPP
+ST rcells
+LV rcur
+UO FLD
+ST rcur
+LV j
+PC 1
+BO ADD
+ST j
+END
+LV rcells
+UO LRV
+UO TJN
+LT right_str
+PT "... "
+LV left_str
+PT " "
+LV head_str
+PT " "
+LV right_str
+PT " ..."
+BO JON
+BO JON
+BO JON
+BO JON
+BO JON
+BO JON
+RT
+END
+FN parse_pos_count
+P s
+DO
+LV s
+UO TEM
+IF
+MC ParseNatRes ParseNatErr EMPTY
+RT
+ELSE
+END
+LV s
+PC 1
+BO CHC
+LT first_code
+LV first_code
+PC 49
+BO LT
+LV first_code
+PC 57
+BO GT
+BO OR
+IF
+MC ParseNatRes ParseNatErr EMPTY
+RT
+ELSE
+END
+LV first_code
+PC 48
+BO SUB
+LT acc
+PC 2
+LT pos
+WH
+LV s
+LV pos
+BO THS
+DO
+LV s
+LV pos
+BO CHC
+LT ch
+LV ch
+PC 48
+BO LT
+LV ch
+PC 57
+BO GT
+BO OR
+IF
+MC ParseNatRes ParseNatErr EMPTY
+RT
+ELSE
+END
+LV acc
+PC 10
+BO MUL
+LT scaled
+LV ch
+PC 48
+BO EQ
+IF
+LV scaled
+ST acc
+ELSE
+LV ch
+PC 48
+BO SUB
+LT digit
+LV scaled
+LV digit
+BO ADD
+ST acc
+END
+LV pos
+PC 1
+BO ADD
+ST pos
+END
+LV acc
+MC ParseNatRes ParseNatOk N 1
+RT
+END
+FN parse_bit_string
+P s
+DO
+PL
+LT out
+PC 1
+LT pos
+WH
+LV s
+LV pos
+BO THS
+DO
+LV s
+LV pos
+BO CHC
+LT ch
+LV ch
+PC 49
+BO EQ
+IF
+LV out
+PB T
+BO LPP
+ST out
+ELSE
+END
+LV ch
+PC 48
+BO EQ
+IF
+LV out
+PB F
+BO LPP
+ST out
+ELSE
+END
+LV pos
+PC 1
+BO ADD
+ST pos
+END
+LV out
+UO LRV
+RT
+END
+FN decompose_two
+P q
+DO
+LV q
+LT cur
+PB F
+LT has_shift
+PC 1
+LT depth
+WH
+LV cur
+PC 2
+BO IMU
+DO
+LV cur
+PC 2
+BO QUO
+ST cur
+LV has_shift
+IF
+LV depth
+PC 1
+BO ADD
+ST depth
+ELSE
+PB T
+ST has_shift
+END
+END
+LV has_shift
+IF
+LV depth
+LV cur
+MC DecompRes DecompShift N 2
+RT
+ELSE
+END
+LV cur
+MC DecompRes DecompImmediate N 1
+RT
+END
+FN binary_order_odd
+P m
+DO
+PC 2
+LV m
+BO HRM
+LT rem
+PC 1
+LT k
+WH
+LV rem
+PC 1
+BO EQ
+UO NOT
+LV k
+LV m
+BO LT
+BO AND
+DO
+LV rem
+PC 2
+BO MUL
+LV m
+BO HRM
+ST rem
+LV k
+PC 1
+BO ADD
+ST k
+END
+LV k
+RT
+END
+FN decide_autonomous_tape
+P x
+DO
+LV x
+UO PDN
+LT q
+LV q
+CL decompose_two N 1
+LT dec
+LV dec
+CK
+ARM DecompImmediate
+B m
+DO
+LV m
+PC 1
+BO EQ
+IF
+MC HaltVerdict VerdictHaltsNow EMPTY
+RT
+ELSE
+END
+LV m
+CL binary_order_odd N 1
+LT per
+LV m
+LV per
+MC HaltVerdict VerdictPeriodicImmediate N 2
+RT
+END
+ARM DecompShift
+B d
+B m
+DO
+LV m
+PC 1
+BO EQ
+IF
+LV d
+MC HaltVerdict VerdictHalts N 1
+RT
+ELSE
+END
+LV m
+CL binary_order_odd N 1
+LT per
+LV d
+LV m
+LV per
+MC HaltVerdict VerdictPeriodicAfter N 3
+RT
+END
+END
+END
+FN run_halt_report
+P x
+DO
+LV x
+CL decide_autonomous_tape N 1
+LT verdict
+PT "  ----------------------------------------------------------"
+SY
+PT "  Autonomous Tape Fraction:  "
+LV x
+UO SHW
+BO JON
+SY
+PT "  Head Bit (x > 1/2):        "
+LV x
+CL tape_bit N 1
+CL bit_char N 1
+BO JON
+SY
+LV verdict
+CK
+ARM VerdictHaltsNow
+DO
+PT "  HALTS IMMEDIATELY:         Already at structural One (1/1)!"
+SY
+PT "  Proof Certificate:         q = 1 = 2^0 * 1 (dyadic fixed point)."
+SY
+END
+ARM VerdictHalts
+B steps
+DO
+PT "  VERDICT:                   HALTS AT 1/1 in exact depth "
+LV steps
+UO SHW
+PT "!"
+BO JON
+BO JON
+SY
+PT "  Proof Certificate:         q = 2^"
+LV steps
+UO SHW
+PT " * 1 (pure dyadic -> exact finite collapse)."
+BO JON
+BO JON
+SY
+PT "  Live Autonomous Fold Shift Trace:"
+SY
+LV x
+LT cur
+PC 1
+LT i
+WH
+LV i
+LV steps
+BO LE
+DO
+LV cur
+CL tape_bit N 1
+LT b
+LV cur
+UO FLD
+LT nxt
+PT "    step "
+LV i
+UO SHW
+PT ": "
+LV cur
+UO SHW
+PT "  [bit="
+LV b
+CL bit_char N 1
+PT "]  --Fold-->  "
+LV nxt
+UO SHW
+BO JON
+BO JON
+BO JON
+BO JON
+BO JON
+BO JON
+BO JON
+SY
+LV nxt
+ST cur
+LV i
+PC 1
+BO ADD
+ST i
+END
+PT "    ==> HALTED AT COMPLETE ONE (1/1)!"
+SY
+END
+ARM VerdictPeriodicImmediate
+B m
+B per
+DO
+PT "  VERDICT:                   NEVER HALTS — EXACT PERIODIC CYCLE (period "
+LV per
+UO SHW
+PT ")!"
+BO JON
+BO JON
+SY
+PT "  Proof Certificate:         q = "
+LV m
+UO SHW
+PT " (odd core > 1), minimal ord_"
+LV m
+UO SHW
+PT "(2) = "
+LV per
+UO SHW
+BO JON
+BO JON
+BO JON
+BO JON
+BO JON
+SY
+PT "  Live Autonomous Orbit Trace (returns identically):"
+SY
+LV x
+LT cur
+PC 1
+LT i
+WH
+LV i
+LV per
+BO LE
+DO
+LV cur
+CL tape_bit N 1
+LT b
+LV cur
+UO FLD
+LT nxt
+PT "    cycle "
+LV i
+UO SHW
+PT ": "
+LV cur
+UO SHW
+PT "  [bit="
+LV b
+CL bit_char N 1
+PT "]  --Fold-->  "
+LV nxt
+UO SHW
+BO JON
+BO JON
+BO JON
+BO JON
+BO JON
+BO JON
+BO JON
+SY
+LV nxt
+ST cur
+LV i
+PC 1
+BO ADD
+ST i
+END
+PT "    ==> EXACT RETURN TO "
+LV x
+UO SHW
+PT " — PROVEN NEVER TO REACH 1/1!"
+BO JON
+BO JON
+SY
+END
+ARM VerdictPeriodicAfter
+B tr
+B m
+B per
+DO
+PT "  VERDICT:                   NEVER HALTS — TRANSIENT "
+LV tr
+UO SHW
+PT " + CYCLE PERIOD "
+LV per
+UO SHW
+BO JON
+BO JON
+BO JON
+SY
+PT "  Proof Certificate:         q = 2^"
+LV tr
+UO SHW
+PT " * "
+LV m
+UO SHW
+PT " (odd core > 1), ord_"
+LV m
+UO SHW
+PT "(2) = "
+LV per
+UO SHW
+BO JON
+BO JON
+BO JON
+BO JON
+BO JON
+BO JON
+BO JON
+SY
+PT "  Live Autonomous Fold Trace (transient -> exact cycle):"
+SY
+LV x
+LT cur
+PC 1
+LT i
+WH
+LV i
+LV tr
+BO LE
+DO
+LV cur
+CL tape_bit N 1
+LT b
+LV cur
+UO FLD
+LT nxt
+PT "    transient "
+LV i
+UO SHW
+PT ": "
+LV cur
+UO SHW
+PT "  [bit="
+LV b
+CL bit_char N 1
+PT "]  --Fold-->  "
+LV nxt
+UO SHW
+BO JON
+BO JON
+BO JON
+BO JON
+BO JON
+BO JON
+BO JON
+SY
+LV nxt
+ST cur
+LV i
+PC 1
+BO ADD
+ST i
+END
+LV cur
+LT entry
+PT "    -- Entered Odd Core (den="
+LV m
+UO SHW
+PT ") at "
+LV entry
+UO SHW
+PT " --"
+BO JON
+BO JON
+BO JON
+BO JON
+SY
+PC 1
+LT j
+WH
+LV j
+LV per
+BO LE
+DO
+LV cur
+CL tape_bit N 1
+LT b2
+LV cur
+UO FLD
+LT nxt2
+PT "    cycle "
+LV j
+UO SHW
+PT ":     "
+LV cur
+UO SHW
+PT "  [bit="
+LV b2
+CL bit_char N 1
+PT "]  --Fold-->  "
+LV nxt2
+UO SHW
+BO JON
+BO JON
+BO JON
+BO JON
+BO JON
+BO JON
+BO JON
+SY
+LV nxt2
+ST cur
+LV j
+PC 1
+BO ADD
+ST j
+END
+PT "    ==> EXACT RETURN TO "
+LV entry
+UO SHW
+PT " — PROVEN NEVER TO REACH 1/1!"
+BO JON
+BO JON
+SY
+END
+END
+PT "  ----------------------------------------------------------"
+SY
+PC 1
+RT
+END
+FN cfg_eq
+P lhs
+P rhs
+DO
+LV lhs
+GF tape
+LT ta
+LV rhs
+GF tape
+LT tb
+LV lhs
+GF st
+LV rhs
+GF st
+BO EQ
+LV ta
+GF left_half
+LV tb
+GF left_half
+BO EQ
+BO AND
+LV ta
+GF right_half
+LV tb
+GF right_half
+BO EQ
+BO AND
+RT
+END
+FN tm_step
+P rules
+P cfg
+DO
+LV cfg
+GF tape
+CL read_head N 1
+LT hd
+LV rules
+LT rem
+WH
+LV rem
+UO LEM
+UO NOT
+DO
+LV rem
+UO LHD
+LT r
+LV rem
+UO LTL
+ST rem
+LV r
+GF cur_state
+LV cfg
+GF st
+BO EQ
+LV r
+GF read_bit
+LV hd
+BO EQ
+BO AND
+IF
+LV cfg
+GF tape
+LV r
+GF write_bit
+CL write_head N 2
+LT written
+LV r
+GF move
+CK
+ARM TMLeft
+DO
+LV written
+CL step_left N 1
+LT nt
+LV r
+GF next_state
+LV nt
+MR TMConfig
+F st
+F tape
+END
+LT nc
+LV nc
+MC TMStepRes TMStepped N 1
+RT
+END
+ARM TMRight
+DO
+LV written
+CL step_right N 1
+LT nt
+LV r
+GF next_state
+LV nt
+MR TMConfig
+F st
+F tape
+END
+LT nc
+LV nc
+MC TMStepRes TMStepped N 1
+RT
+END
+ARM TMHaltAccept
+DO
+LV r
+GF next_state
+LV written
+MR TMConfig
+F st
+F tape
+END
+LT nc
+LV nc
+MC TMStepRes TMAccepted N 1
+RT
+END
+ARM TMHaltReject
+DO
+LV r
+GF next_state
+LV written
+MR TMConfig
+F st
+F tape
+END
+LT nc
+LV nc
+MC TMStepRes TMRejected N 1
+RT
+END
+END
+ELSE
+END
+END
+LV cfg
+MC TMStepRes TMRejected N 1
+RT
+END
+FN find_in_hist
+P target
+P hist
+DO
+LV hist
+LT rem
+WH
+LV rem
+UO LEM
+UO NOT
+DO
+LV rem
+UO LHD
+LT entry
+LV rem
+UO LTL
+ST rem
+LV entry
+GF cfg
+LV target
+CL cfg_eq N 2
+IF
+LV entry
+GF step_idx
+MC ParseNatRes ParseNatOk N 1
+RT
+ELSE
+END
+END
+MC ParseNatRes ParseNatErr EMPTY
+RT
+END
+FN format_tm_row
+P tag
+P c
+DO
+LV c
+GF tape
+LT tp
+LV tp
+CL render_tape_window N 1
+LT win
+LV tag
+PT " | q"
+LV c
+GF st
+UO SHW
+BO JON
+BO JON
+LT s1
+PT " | "
+LV win
+PT " | L="
+BO JON
+BO JON
+LT s2
+LV tp
+GF left_half
+UO SHW
+PT " R="
+LV tp
+GF right_half
+UO SHW
+BO JON
+BO JON
+LT s3
+LV s1
+LV s2
+LV s3
+BO JON
+BO JON
+RT
+END
+FN run_certified_tm
+P title
+P rules
+P init
+P budget
+DO
+PT "  =========================================================="
+SY
+PT "  SFT Turing Machine: "
+LV title
+BO JON
+SY
+PT "  =========================================================="
+SY
+LV init
+LT cur
+PL
+LT hist
+PC 1
+LV init
+MR HistEntry
+F step_idx
+F cfg
+END
+LT e0
+LV hist
+LV e0
+BO LPP
+ST hist
+PT "  t=start"
+LV init
+CL format_tm_row N 2
+SY
+PC 1
+LT step_num
+PB T
+LT running
+WH
+LV running
+LV step_num
+LV budget
+BO LE
+BO AND
+DO
+LV rules
+LV cur
+CL tm_step N 2
+LT res
+LV res
+CK
+ARM TMAccepted
+B fin
+DO
+PT "  step "
+LV step_num
+UO SHW
+BO JON
+LT tag
+LV tag
+LV fin
+CL format_tm_row N 2
+SY
+PT "  ==> CERTIFIED VERDICT: HALTED ACCEPT in "
+LV step_num
+UO SHW
+PT " step(s)!"
+BO JON
+BO JON
+SY
+PB F
+ST running
+END
+ARM TMRejected
+B fin
+DO
+PT "  step "
+LV step_num
+UO SHW
+BO JON
+LT tag
+LV tag
+LV fin
+CL format_tm_row N 2
+SY
+PT "  ==> CERTIFIED VERDICT: HALTED REJECT in "
+LV step_num
+UO SHW
+PT " step(s)!"
+BO JON
+BO JON
+SY
+PB F
+ST running
+END
+ARM TMStepped
+B nxt
+DO
+PT "  step "
+LV step_num
+UO SHW
+BO JON
+LT tag
+LV tag
+LV nxt
+CL format_tm_row N 2
+SY
+LV step_num
+PC 1
+BO ADD
+LT next_idx
+LV nxt
+LV hist
+CL find_in_hist N 2
+LT seen
+LV seen
+CK
+ARM ParseNatOk
+B prev_idx
+DO
+LV next_idx
+LV prev_idx
+BO SUB
+LT period
+PT "  ==> CERTIFIED VERDICT: PERPETUAL INFINITE LOOP (period="
+LV period
+UO SHW
+PT ")!"
+BO JON
+BO JON
+SY
+PT "      Exact (state, Left, Right) configuration repeated -> PROVABLY NEVER HALTS!"
+SY
+PB F
+ST running
+END
+ARM ParseNatErr
+DO
+LV next_idx
+LV nxt
+MR HistEntry
+F step_idx
+F cfg
+END
+LT ne
+LV hist
+LV ne
+BO LPP
+ST hist
+LV nxt
+ST cur
+LV next_idx
+ST step_num
+END
+END
+END
+END
+END
+PC 1
+RT
+END
+FN make_incrementer_rules
+DO
+PC 1
+PB F
+PC 2
+PB T
+MC TMMove TMHaltAccept EMPTY
+MR TMRule
+F cur_state
+F read_bit
+F next_state
+F write_bit
+F move
+END
+LT r2
+PC 1
+PB T
+PC 1
+PB F
+MC TMMove TMRight EMPTY
+MR TMRule
+F cur_state
+F read_bit
+F next_state
+F write_bit
+F move
+END
+LT r1
+PL
+LT xs
+LV xs
+LV r2
+BO LPP
+ST xs
+LV xs
+LV r1
+BO LPP
+ST xs
+LV xs
+RT
+END
+FN make_parity_rules
+DO
+PC 3
+PB T
+PC 4
+PB T
+MC TMMove TMHaltAccept EMPTY
+MR TMRule
+F cur_state
+F read_bit
+F next_state
+F write_bit
+F move
+END
+LT r6
+PC 3
+PB F
+PC 5
+PB F
+MC TMMove TMHaltReject EMPTY
+MR TMRule
+F cur_state
+F read_bit
+F next_state
+F write_bit
+F move
+END
+LT r5
+PC 2
+PB T
+PC 5
+PB T
+MC TMMove TMHaltReject EMPTY
+MR TMRule
+F cur_state
+F read_bit
+F next_state
+F write_bit
+F move
+END
+LT r4
+PC 2
+PB F
+PC 4
+PB F
+MC TMMove TMHaltAccept EMPTY
+MR TMRule
+F cur_state
+F read_bit
+F next_state
+F write_bit
+F move
+END
+LT r3
+PC 1
+PB T
+PC 3
+PB T
+MC TMMove TMRight EMPTY
+MR TMRule
+F cur_state
+F read_bit
+F next_state
+F write_bit
+F move
+END
+LT r2
+PC 1
+PB F
+PC 2
+PB F
+MC TMMove TMRight EMPTY
+MR TMRule
+F cur_state
+F read_bit
+F next_state
+F write_bit
+F move
+END
+LT r1
+PL
+LT xs
+LV xs
+LV r6
+BO LPP
+ST xs
+LV xs
+LV r5
+BO LPP
+ST xs
+LV xs
+LV r4
+BO LPP
+ST xs
+LV xs
+LV r3
+BO LPP
+ST xs
+LV xs
+LV r2
+BO LPP
+ST xs
+LV xs
+LV r1
+BO LPP
+ST xs
+LV xs
+RT
+END
+FN make_oscillator_rules
+DO
+PC 2
+PB T
+PC 1
+PB F
+MC TMMove TMLeft EMPTY
+MR TMRule
+F cur_state
+F read_bit
+F next_state
+F write_bit
+F move
+END
+LT r4
+PC 2
+PB F
+PC 1
+PB F
+MC TMMove TMLeft EMPTY
+MR TMRule
+F cur_state
+F read_bit
+F next_state
+F write_bit
+F move
+END
+LT r3
+PC 1
+PB T
+PC 2
+PB T
+MC TMMove TMRight EMPTY
+MR TMRule
+F cur_state
+F read_bit
+F next_state
+F write_bit
+F move
+END
+LT r2
+PC 1
+PB F
+PC 2
+PB T
+MC TMMove TMRight EMPTY
+MR TMRule
+F cur_state
+F read_bit
+F next_state
+F write_bit
+F move
+END
+LT r1
+PL
+LT xs
+LV xs
+LV r4
+BO LPP
+ST xs
+LV xs
+LV r3
+BO LPP
+ST xs
+LV xs
+LV r2
+BO LPP
+ST xs
+LV xs
+LV r1
+BO LPP
+ST xs
+LV xs
+RT
+END
+FN show_diagonal_boundary
+DO
+PT "  =========================================================="
+SY
+PT "  SFT Halting Boundary Law (SFT-COMP-CBL-HALTING-001)"
+SY
+PT "  =========================================================="
+SY
+PT "  Why does classical Turing undecidability arise?"
+SY
+PT "  Suppose an internal predictor P claims to decide every machine"
+SY
+PT "  in an open self-referential registry containing its own"
+SY
+PT "  self-negating complement (accept <-> reject):"
+SY
+PT "    * If P(self) = accept -> complement loops forever (contradiction)."
+SY
+PT "    * If P(self) = reject -> complement halts immediately (contradiction)."
+SY
+PT "  SFT formally proves BOTH halves at zero axioms:"
+SY
+PT "    1. Unbounded self-negating internal predictors are structurally"
+SY
+PT "       excluded (HaltingBoundary.totalInternalPredictionExcluded)."
+SY
+PT "    2. Every actual positive SFT tape p/q (no infinite zero array!)"
+SY
+PT "       is 100% constructively decided: dyadic -> halts at 1/1 in"
+SY
+PT "       exact depth a; non-dyadic -> exact cycle ord_m(2) forever!"
+SY
+PT "    3. Every reversible SFT Turing machine cycle is certified"
+SY
+PT "       perpetually non-halting for all t in N (tmRunCertified_sound)."
+SY
+PC 1
+RT
+END
+FN mode_encode
+DO
+PT ""
+SY
+PT "  [ENCODE TAPE] Enter bits (e.g. 1101110, or Enter for 1101110):"
+SY
+RL
+LT raw
+LV raw
+LT input_str
+LV raw
+UO TEM
+IF
+PT "1101110"
+ST input_str
+ELSE
+END
+LV input_str
+CL parse_bit_string N 1
+LT bs
+LV bs
+UO LEM
+IF
+PT "  Please enter at least one bit (0 or 1). Using 1101110."
+SY
+PT "1101110"
+CL parse_bit_string N 1
+ST bs
+ELSE
+END
+LV bs
+CL encode_bits N 1
+LT frac
+PT "  Encoded entire tape into ONE exact SFT Part: "
+LV frac
+UO SHW
+BO JON
+SY
+LV frac
+CL run_halt_report N 1
+LT ok
+PC 1
+RT
+END
+FN mode_halt
+DO
+PT ""
+SY
+PT "  [HALTING RESOLVER] Enter positive numerator p (e.g. 3 for 3/20):"
+SY
+RL
+LT p_raw
+LV p_raw
+CL parse_pos_count N 1
+LT p_res
+LV p_res
+CK
+ARM ParseNatErr
+DO
+PT "  SFT Guard: numerator must be a strictly positive Count (1, 2, 3, ...; no zero!)."
+SY
+PC 1
+RT
+END
+ARM ParseNatOk
+B p
+DO
+PT "  Enter positive denominator q >= p (e.g. 20 for 3/20):"
+SY
+RL
+LT q_raw
+LV q_raw
+CL parse_pos_count N 1
+LT q_res
+LV q_res
+CK
+ARM ParseNatErr
+DO
+PT "  SFT Guard: denominator must be a strictly positive Count (1, 2, 3, ...)."
+SY
+PC 1
+RT
+END
+ARM ParseNatOk
+B q
+DO
+LV p
+LV q
+BO GT
+IF
+PT "  SFT Part Guard: numerator p must not exceed denominator q (0 < p/q <= 1)."
+SY
+PC 1
+RT
+ELSE
+END
+LV p
+LV q
+BO MKP
+LT frac
+LV frac
+CL run_halt_report N 1
+LT ok
+PC 1
+RT
+END
+END
+END
+END
+END
+FN mode_tape
+DO
+PT ""
+SY
+PT "  [REVERSIBLE 2-FRACTION TAPE SANDBOX]"
+SY
+PT "  Controls: r (right), l (left), 1 (write 1), 0 (write 0), back (menu)"
+SY
+CL empty_tape EMPTY
+LT t
+PB T
+LT active
+WH
+LV active
+DO
+PT "  "
+LV t
+CL render_tape_window N 1
+PT "  |  L="
+LV t
+GF left_half
+UO SHW
+PT "  R="
+LV t
+GF right_half
+UO SHW
+BO JON
+BO JON
+BO JON
+BO JON
+BO JON
+SY
+PT "  Tape [r/l/1/0/back]>"
+SY
+RL
+LT cmd
+LV cmd
+PT "r"
+BO EQ
+LV cmd
+PT "right"
+BO EQ
+BO OR
+IF
+LV t
+CL step_right N 1
+ST t
+PT "  >> Moved head RIGHT (exact Fold on R, preimage push on L)."
+SY
+ELSE
+LV cmd
+PT "l"
+BO EQ
+LV cmd
+PT "left"
+BO EQ
+BO OR
+IF
+LV t
+CL step_left N 1
+ST t
+PT "  >> Moved head LEFT (exact Fold pop on L, preimage push on R)."
+SY
+ELSE
+LV cmd
+PT "1"
+BO EQ
+IF
+LV t
+PB T
+CL write_head N 2
+ST t
+PT "  >> Wrote [1] at head cell."
+SY
+ELSE
+LV cmd
+PT "0"
+BO EQ
+IF
+LV t
+PB F
+CL write_head N 2
+ST t
+PT "  >> Wrote [0] at head cell."
+SY
+ELSE
+PB F
+ST active
+END
+END
+END
+END
+END
+PC 1
+RT
+END
+FN run_machine_choice
+P pick
+DO
+PP 1 1
+LT one_p
+LV pick
+PT "1"
+BO EQ
+IF
+CL make_incrementer_rules EMPTY
+LT rules
+PT "110"
+CL parse_bit_string N 1
+LT bs
+LV one_p
+LV bs
+CL encode_bits N 1
+MR TapeReg
+F left_half
+F right_half
+END
+LT init_t
+PC 1
+LV init_t
+MR TMConfig
+F st
+F tape
+END
+LT init_c
+PT "Binary Incrementer on [1,1,0] (R=7/8)"
+LV rules
+LV init_c
+PC 20
+CL run_certified_tm N 4
+LT ok
+PC 1
+RT
+ELSE
+END
+LV pick
+PT "2"
+BO EQ
+IF
+CL make_parity_rules EMPTY
+LT rules
+PT "11"
+CL parse_bit_string N 1
+LT bs1
+PC 1
+LV one_p
+LV bs1
+CL encode_bits N 1
+MR TapeReg
+F left_half
+F right_half
+END
+MR TMConfig
+F st
+F tape
+END
+LT init1
+PT "Even-Ones Recognizer on [1,1] (even)"
+LV rules
+LV init1
+PC 10
+CL run_certified_tm N 4
+LT ok1
+PT "10"
+CL parse_bit_string N 1
+LT bs2
+PC 1
+LV one_p
+LV bs2
+CL encode_bits N 1
+MR TapeReg
+F left_half
+F right_half
+END
+MR TMConfig
+F st
+F tape
+END
+LT init2
+PT "Even-Ones Recognizer on [1,0] (odd)"
+LV rules
+LV init2
+PC 10
+CL run_certified_tm N 4
+LT ok2
+PC 1
+RT
+ELSE
+END
+LV pick
+PT "3"
+BO EQ
+IF
+CL make_oscillator_rules EMPTY
+LT rules
+PC 1
+CL empty_tape EMPTY
+MR TMConfig
+F st
+F tape
+END
+LT init_c
+PT "2-State Autonomous Oscillator on (1/1, 1/1)"
+LV rules
+LV init_c
+PC 20
+CL run_certified_tm N 4
+LT ok
+PC 1
+RT
+ELSE
+END
+CL show_diagonal_boundary EMPTY
+LT ok
+PC 1
+RT
+END
+FN mode_machine
+DO
+PT ""
+SY
+PT "  [AUTONOMOUS TURING MACHINES] Choose 1..4:"
+SY
+PT "    1 : Binary Incrementer (HALTS ACCEPT in 3 steps)"
+SY
+PT "    2 : Even-Ones Parity Recognizer (HALTS ACCEPT & REJECT)"
+SY
+PT "    3 : 2-State Perpetual Oscillator (CERTIFIED INFINITE LOOP!)"
+SY
+PT "    4 : Diagonal Self-Negation Boundary (SFT-COMP-CBL-HALTING-001)"
+SY
+PT "  Machine [1/2/3/4]>"
+SY
+RL
+LT pick
+LV pick
+CL run_machine_choice N 1
+LT ok
+PC 1
+RT
+END
+FN mode_tour
+DO
+PT ""
+SY
+PT "  >>> GUIDED TOUR: ALL 4 AUTONOMOUS TAPE & HALTING PROOFS <<<"
+SY
+PT ""
+SY
+PT "  [PROOF 1/4] Single-Fraction Tape Encoding: [1,1,0,1,1,1,0] -> 111/128"
+SY
+PT "1101110"
+CL parse_bit_string N 1
+LT bs
+LV bs
+CL encode_bits N 1
+LT t111
+LV t111
+CL run_halt_report N 1
+LT ok1
+PT ""
+SY
+PT "  [PROOF 2/4] Non-Dyadic Autonomous Tape: 3/20 (2^2 * 5 -> transient 2, period 4)"
+SY
+PP 3 20
+CL run_halt_report N 1
+LT ok2
+PT ""
+SY
+PT "  [PROOF 3/4] Reversible 2-Fraction Tape Round-Trip (step_left o step_right = id)"
+SY
+PP 1 1
+PP 5 8
+MR TapeReg
+F left_half
+F right_half
+END
+LT r0
+LV r0
+CL step_right N 1
+LT r1
+LV r1
+CL step_right N 1
+LT r2
+LV r2
+CL step_left N 1
+CL step_left N 1
+LT r_back
+PT "    Start (R=5/8):    "
+LV r0
+CL render_tape_window N 1
+PT " | L="
+LV r0
+GF left_half
+UO SHW
+PT " R="
+LV r0
+GF right_half
+UO SHW
+BO JON
+BO JON
+BO JON
+BO JON
+BO JON
+SY
+PT "    After 1 Right:    "
+LV r1
+CL render_tape_window N 1
+PT " | L="
+LV r1
+GF left_half
+UO SHW
+PT " R="
+LV r1
+GF right_half
+UO SHW
+BO JON
+BO JON
+BO JON
+BO JON
+BO JON
+SY
+PT "    After 2 Rights:   "
+LV r2
+CL render_tape_window N 1
+PT " | L="
+LV r2
+GF left_half
+UO SHW
+PT " R="
+LV r2
+GF right_half
+UO SHW
+BO JON
+BO JON
+BO JON
+BO JON
+BO JON
+SY
+PT "    After 2 Lefts:    "
+LV r_back
+CL render_tape_window N 1
+PT " | L="
+LV r_back
+GF left_half
+UO SHW
+PT " R="
+LV r_back
+GF right_half
+UO SHW
+BO JON
+BO JON
+BO JON
+BO JON
+BO JON
+SY
+PT "    Exact (L,R) match?"
+PT " "
+LV r_back
+GF left_half
+LV r0
+GF left_half
+BO EQ
+LV r_back
+GF right_half
+LV r0
+GF right_half
+BO EQ
+BO AND
+UO SHW
+BO JON
+BO JON
+SY
+PT ""
+SY
+PT "  [PROOF 4/4] Multi-State SFT Turing Machines & Halting Boundary"
+SY
+PT "1"
+CL run_machine_choice N 1
+LT m1
+PT "3"
+CL run_machine_choice N 1
+LT m3
+PT "4"
+CL run_machine_choice N 1
+LT m4
+PC 1
+RT
+END
+FN show_menu
+DO
+PT "  Choose a mode:"
+SY
+PT "    tour    (a) : Guided 1-click walkthrough of all 4 proofs"
+SY
+PT "    encode  (e) : Encode any bit string into ONE exact fraction"
+SY
+PT "    halt    (h) : Run SFT Halting Resolver on any fraction p/q"
+SY
+PT "    tape    (t) : Drive the reversible 2-fraction tape (L, R)"
+SY
+PT "    machine (m) : Run certified SFT Turing machines (halt & loop)"
+SY
+PT "    quit    (q) : Exit"
+SY
+PC 1
+RT
+END
+FN main
+DO
+PT "================================================================"
+SY
+PT "  SFT AUTONOMOUS TURING TAPE & HALTING RESOLVER (FoldProse v2)  "
+SY
+PT "  Zero Axioms | Zero '0' | Zero Floats | Exact SFT Parts Only   "
+SY
+PT "================================================================"
+SY
+PT "  No infinite zero tape. No head pointer. One fraction p/q IS"
+SY
+PT "  the tape, Fold F(x) shifts it, and 2-adic structure decides"
+SY
+PT "  halting vs. periodic cycle with zero classical axioms."
+SY
+PT ""
+SY
+CL show_menu EMPTY
+LT sm
+PB T
+LT active
+WH
+LV active
+DO
+PT ""
+SY
+PT "  Command [tour/encode/halt/tape/machine/help/quit]>"
+SY
+RL
+LT cmd
+LV cmd
+PT "tour"
+BO EQ
+LV cmd
+PT "a"
+BO EQ
+BO OR
+IF
+CL mode_tour EMPTY
+LT ok
+ELSE
+LV cmd
+PT "encode"
+BO EQ
+LV cmd
+PT "e"
+BO EQ
+BO OR
+IF
+CL mode_encode EMPTY
+LT ok
+ELSE
+LV cmd
+PT "halt"
+BO EQ
+LV cmd
+PT "h"
+BO EQ
+BO OR
+IF
+CL mode_halt EMPTY
+LT ok
+ELSE
+LV cmd
+PT "tape"
+BO EQ
+LV cmd
+PT "t"
+BO EQ
+BO OR
+IF
+CL mode_tape EMPTY
+LT ok
+ELSE
+LV cmd
+PT "machine"
+BO EQ
+LV cmd
+PT "m"
+BO EQ
+BO OR
+IF
+CL mode_machine EMPTY
+LT ok
+ELSE
+LV cmd
+PT "help"
+BO EQ
+LV cmd
+PT "?"
+BO EQ
+BO OR
+IF
+CL show_menu EMPTY
+LT ok
+ELSE
+LV cmd
+PT "quit"
+BO EQ
+LV cmd
+PT "q"
+BO EQ
+BO OR
+LV cmd
+UO TEM
+BO OR
+IF
+PB F
+ST active
+ELSE
+PT "  Unknown command: "
+LV cmd
+BO JON
+SY
+CL show_menu EMPTY
+LT ok
+END
+END
+END
+END
+END
+END
+END
+END
+PT "  Goodbye from the SFT Autonomous Turing Tape!"
+SY
+PC 1
+RT
+END
+HALT

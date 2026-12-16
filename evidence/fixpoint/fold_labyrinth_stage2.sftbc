@@ -1,0 +1,966 @@
+SFTBC 1
+FN parse_cmd
+P raw
+DO
+LV raw
+PT "fold"
+BO EQ
+LV raw
+PT "f"
+BO EQ
+BO OR
+IF
+MC MoveCmd CmdFold EMPTY
+RT
+ELSE
+END
+LV raw
+PT "lower"
+BO EQ
+LV raw
+PT "l"
+BO EQ
+BO OR
+IF
+MC MoveCmd CmdLower EMPTY
+RT
+ELSE
+END
+LV raw
+PT "upper"
+BO EQ
+LV raw
+PT "u"
+BO EQ
+BO OR
+IF
+MC MoveCmd CmdUpper EMPTY
+RT
+ELSE
+END
+LV raw
+PT "mirror"
+BO EQ
+LV raw
+PT "m"
+BO EQ
+BO OR
+IF
+MC MoveCmd CmdMirror EMPTY
+RT
+ELSE
+END
+LV raw
+PT "probe"
+BO EQ
+LV raw
+PT "p"
+BO EQ
+BO OR
+IF
+MC MoveCmd CmdProbe EMPTY
+RT
+ELSE
+END
+LV raw
+PT "hint"
+BO EQ
+LV raw
+PT "i"
+BO EQ
+BO OR
+IF
+MC MoveCmd CmdHint EMPTY
+RT
+ELSE
+END
+LV raw
+PT "reset"
+BO EQ
+LV raw
+PT "r"
+BO EQ
+BO OR
+IF
+MC MoveCmd CmdReset EMPTY
+RT
+ELSE
+END
+LV raw
+PT "help"
+BO EQ
+LV raw
+PT "h"
+BO EQ
+BO OR
+LV raw
+PT "?"
+BO EQ
+BO OR
+IF
+MC MoveCmd CmdHelp EMPTY
+RT
+ELSE
+END
+LV raw
+PT "quit"
+BO EQ
+LV raw
+PT "q"
+BO EQ
+BO OR
+LV raw
+UO TEM
+BO OR
+IF
+MC MoveCmd CmdQuit EMPTY
+RT
+ELSE
+END
+LV raw
+MC MoveCmd CmdUnknown N 1
+RT
+END
+FN render_map
+P pos
+P goal
+DO
+PL
+LT cells
+LV cells
+PT "["
+BO LPP
+ST cells
+PC 1
+LT i
+WH
+LV i
+PC 16
+BO LE
+DO
+LV i
+PC 16
+BO MKP
+LT hi
+PB T
+LT lo_ok
+LV i
+PC 1
+BO GT
+IF
+LV i
+PC 1
+BO SUB
+PC 16
+BO MKP
+LT prev
+LV pos
+LV prev
+BO GT
+ST lo_ok
+ELSE
+END
+LV lo_ok
+LV pos
+LV hi
+BO LE
+BO AND
+LT at_pos
+PB T
+LT goal_lo_ok
+LV i
+PC 1
+BO GT
+IF
+LV i
+PC 1
+BO SUB
+PC 16
+BO MKP
+LT gprev
+LV goal
+LV gprev
+BO GT
+ST goal_lo_ok
+ELSE
+END
+LV goal_lo_ok
+LV goal
+LV hi
+BO LE
+BO AND
+LT at_goal
+PT "-"
+LT sym
+LV i
+PC 8
+BO EQ
+IF
+PT "|"
+ST sym
+ELSE
+END
+LV at_goal
+IF
+PT "*"
+ST sym
+ELSE
+END
+LV at_pos
+IF
+PT "@"
+ST sym
+ELSE
+END
+LV at_pos
+LV at_goal
+BO AND
+IF
+PT "#"
+ST sym
+ELSE
+END
+LV cells
+LV sym
+BO LPP
+ST cells
+LV i
+PC 1
+BO ADD
+ST i
+END
+LV cells
+PT "]"
+BO LPP
+ST cells
+LV cells
+UO LRV
+UO TJN
+RT
+END
+FN show_next_preview
+P pos
+DO
+LV pos
+UO FLD
+LT f_nxt
+LV pos
+UO LPR
+LT l_nxt
+LV pos
+UO UPR
+LT u_nxt
+PT "GUARDED(1/1)"
+LT mir_txt
+LV pos
+UO PRP
+IF
+LV pos
+UO MIR
+UO SHW
+ST mir_txt
+ELSE
+END
+PT "  Moves: [f] fold->"
+LV f_nxt
+UO SHW
+PT "  [l] lower->"
+LV l_nxt
+UO SHW
+PT "  [u] upper->"
+LV u_nxt
+UO SHW
+PT "  [m] mirror->"
+LV mir_txt
+BO JON
+BO JON
+BO JON
+BO JON
+BO JON
+BO JON
+BO JON
+SY
+PC 1
+RT
+END
+FN show_probe
+P pos
+P goal
+DO
+LV pos
+UO FLD
+LT folded
+LV pos
+UO LPR
+LT lo
+LV pos
+UO UPR
+LT hi
+PT "  --- Exact SFT Fibre Probe ---"
+SY
+PT "  Current Part x:         "
+LV pos
+UO SHW
+BO JON
+SY
+PT "  Tape Head Bit (x>1/2):  "
+LV pos
+PP 1 2
+BO GT
+UO SHW
+BO JON
+SY
+PT "  Fold F(x):              "
+LV folded
+UO SHW
+BO JON
+SY
+PT "  Lower preimage (x/2):   "
+LV lo
+UO SHW
+BO JON
+SY
+PT "  Upper preimage (x+1)/2: "
+LV hi
+UO SHW
+BO JON
+SY
+LV pos
+UO PRP
+IF
+PT "  Riemann mirror (1-x):   "
+LV pos
+UO MIR
+UO SHW
+BO JON
+SY
+ELSE
+PT "  Riemann mirror (1-x):   FORBIDDEN at 1/1 (There Is No Nothing)"
+SY
+END
+LV pos
+LV goal
+BO EQ
+IF
+PT "  Distance to goal:       UNISON (exact match!)"
+SY
+ELSE
+LV pos
+LV goal
+BO GT
+IF
+LV pos
+LV goal
+BO TAK
+LT dist
+PT "  Exact gap (pos - goal): "
+LV dist
+UO SHW
+BO JON
+SY
+ELSE
+LV goal
+LV pos
+BO TAK
+LT dist2
+PT "  Exact gap (goal - pos): "
+LV dist2
+UO SHW
+BO JON
+SY
+END
+END
+PC 1
+RT
+END
+FN show_help
+DO
+PT "  How to Play (type just 1 letter or the full word):"
+SY
+PT "    f / fold   : Apply SFT Fold F(x) — doubles x (and casts out 1 if > 1/2)"
+SY
+PT "    l / lower  : Unfold to lower fibre x/2"
+SY
+PT "    u / upper  : Unfold to upper fibre (x+1)/2"
+SY
+PT "    m / mirror : Reflect across 1/2 (1 - x; blocked at 1/1 so zero never appears)"
+SY
+PT "    i / hint   : Get a mathematical hint for this chamber"
+SY
+PT "    p / probe  : Inspect exact fibres, tape bit, and guarded gap"
+SY
+PT "    r / reset  : Restart this chamber   |   q / quit : Exit"
+SY
+PC 1
+RT
+END
+FN apply_turn
+P ch
+P pos
+P cmd
+DO
+LV ch
+GF goal_pos
+LT goal
+LV cmd
+CK
+ARM CmdFold
+DO
+LV pos
+UO FLD
+LT nxt
+PT "  >> Fold: "
+LV pos
+UO SHW
+PT " -> "
+LV nxt
+UO SHW
+BO JON
+BO JON
+BO JON
+SY
+LV nxt
+LV goal
+BO EQ
+IF
+MC TurnOutcome Cleared EMPTY
+RT
+ELSE
+END
+LV nxt
+PB T
+MC TurnOutcome Continue N 2
+RT
+END
+ARM CmdLower
+DO
+LV pos
+UO LPR
+LT nxt
+PT "  >> Lower Preimage: "
+LV pos
+UO SHW
+PT " -> "
+LV nxt
+UO SHW
+BO JON
+BO JON
+BO JON
+SY
+LV nxt
+LV goal
+BO EQ
+IF
+MC TurnOutcome Cleared EMPTY
+RT
+ELSE
+END
+LV nxt
+PB T
+MC TurnOutcome Continue N 2
+RT
+END
+ARM CmdUpper
+DO
+LV pos
+UO UPR
+LT nxt
+PT "  >> Upper Preimage: "
+LV pos
+UO SHW
+PT " -> "
+LV nxt
+UO SHW
+BO JON
+BO JON
+BO JON
+SY
+LV nxt
+LV goal
+BO EQ
+IF
+MC TurnOutcome Cleared EMPTY
+RT
+ELSE
+END
+LV nxt
+PB T
+MC TurnOutcome Continue N 2
+RT
+END
+ARM CmdMirror
+DO
+LV pos
+UO PRP
+IF
+LV pos
+UO MIR
+LT nxt
+PT "  >> Riemann Mirror: "
+LV pos
+UO SHW
+PT " -> "
+LV nxt
+UO SHW
+BO JON
+BO JON
+BO JON
+SY
+LV nxt
+LV goal
+BO EQ
+IF
+MC TurnOutcome Cleared EMPTY
+RT
+ELSE
+END
+LV nxt
+PB T
+MC TurnOutcome Continue N 2
+RT
+ELSE
+PT "  !! SFT Positivity Guard: mirror of 1/1 is forbidden (There Is No Nothing)."
+SY
+LV pos
+PB F
+MC TurnOutcome Continue N 2
+RT
+END
+END
+ARM CmdProbe
+DO
+LV pos
+LV goal
+CL show_probe N 2
+LT ok
+LV pos
+PB F
+MC TurnOutcome Continue N 2
+RT
+END
+ARM CmdHint
+DO
+PT "  [HINT] "
+LV ch
+GF hint_txt
+BO JON
+SY
+LV pos
+PB F
+MC TurnOutcome Continue N 2
+RT
+END
+ARM CmdReset
+DO
+PT "  >> Resetting chamber to starting exact Part..."
+SY
+MC TurnOutcome ResetChamber EMPTY
+RT
+END
+ARM CmdHelp
+DO
+CL show_help EMPTY
+LT ok
+LV pos
+PB F
+MC TurnOutcome Continue N 2
+RT
+END
+ARM CmdQuit
+DO
+MC TurnOutcome QuitGame EMPTY
+RT
+END
+ARM CmdUnknown
+B raw
+DO
+PT "  ?? Unknown command: "
+LV raw
+PT "  (try f, l, u, m, i, p, r, or q)"
+BO JON
+BO JON
+SY
+LV pos
+PB F
+MC TurnOutcome Continue N 2
+RT
+END
+END
+END
+FN play_chamber
+P ch
+DO
+PT ""
+SY
+PT "=== Chamber "
+LV ch
+GF id
+UO SHW
+PT " of 4: "
+LV ch
+GF title
+PT " ==="
+BO JON
+BO JON
+BO JON
+BO JON
+SY
+LV ch
+GF lore
+SY
+PT "  Start: "
+LV ch
+GF start_pos
+UO SHW
+PT "   Goal: "
+LV ch
+GF goal_pos
+UO SHW
+PT "   Par: "
+LV ch
+GF par
+UO SHW
+PT " move(s)"
+BO JON
+BO JON
+BO JON
+BO JON
+BO JON
+BO JON
+SY
+LV ch
+GF start_pos
+LT pos
+LV pos
+UO SHW
+LT trail
+PC 1
+LT step_num
+PB T
+LT active
+PC 1
+LT earned
+WH
+LV active
+DO
+LV pos
+LV ch
+GF goal_pos
+CL render_map N 2
+LT bar
+PT "  0       1/2       1"
+SY
+PT "  "
+LV bar
+PT "  YOU="
+LV pos
+UO SHW
+PT "  GOAL="
+LV ch
+GF goal_pos
+UO SHW
+PT "  Turn "
+LV step_num
+UO SHW
+BO JON
+BO JON
+BO JON
+BO JON
+BO JON
+BO JON
+BO JON
+SY
+PT "  Path:  "
+LV trail
+BO JON
+SY
+LV pos
+CL show_next_preview N 1
+LT pv
+PT "  Action [f/l/u/m | i=hint | p=probe | r=reset | q=quit]>"
+SY
+RL
+LT line
+LV line
+CL parse_cmd N 1
+LT cmd
+LV ch
+LV pos
+LV cmd
+CL apply_turn N 3
+LT outcome
+LV outcome
+CK
+ARM Continue
+B next_pos
+B used_step
+DO
+LV next_pos
+ST pos
+LV used_step
+IF
+LV trail
+PT " -> "
+LV next_pos
+UO SHW
+BO JON
+BO JON
+ST trail
+LV step_num
+PC 1
+BO ADD
+ST step_num
+ELSE
+END
+END
+ARM Cleared
+DO
+LV trail
+PT " -> "
+LV ch
+GF goal_pos
+UO SHW
+BO JON
+BO JON
+ST trail
+PT "  *** CHAMBER "
+LV ch
+GF id
+UO SHW
+PT " CLEARED in "
+LV step_num
+UO SHW
+PT " move(s)! ***"
+BO JON
+BO JON
+BO JON
+BO JON
+SY
+PT "  Winning Path: "
+LV trail
+BO JON
+SY
+PT "  SFT Insight:  "
+LV ch
+GF insight
+BO JON
+SY
+LV step_num
+LV ch
+GF par
+BO LE
+IF
+PT "  *** PAR-OPTIMAL SFT PATH! (+10 Resonance) ***"
+SY
+PC 10
+ST earned
+ELSE
+PT "  *** Chamber conquered! (+5 Resonance) ***"
+SY
+PC 5
+ST earned
+END
+PB F
+ST active
+END
+ARM ResetChamber
+DO
+LV ch
+GF start_pos
+ST pos
+LV pos
+UO SHW
+ST trail
+PC 1
+ST step_num
+END
+ARM QuitGame
+DO
+PC 1
+ST earned
+PB F
+ST active
+END
+END
+END
+LV earned
+RT
+END
+FN make_chambers
+DO
+PC 1
+PT "The Binary Awakening"
+PP 5 8
+PP 1 1
+PC 3
+PT "  Dyadic fractions (denominator 2^k) collapse straight to Complete One (1/1)."
+PT "Try pressing 'f' (fold) three times: 5/8 -> 1/4 -> 1/2 -> 1/1!"
+PT "Every dyadic fraction p/2^k halts at 1/1 in exact depth k (dyadic_halts_at_one)."
+MR Chamber
+F id
+F title
+F start_pos
+F goal_pos
+F par
+F lore
+F hint_txt
+F insight
+END
+LT c1
+PC 2
+PT "The Riemann Mirror Vault"
+PP 3 8
+PP 7 8
+PC 2
+PT "  Jump from the lower half into the upper vault using Fold and an upper fibre."
+PT "First 'f' (fold) doubles 3/8 to 3/4, then 'u' (upper) lifts 3/4 to 7/8!"
+PT "Fold + Upper Preimage navigates exact dyadic levels without any floats."
+MR Chamber
+F id
+F title
+F start_pos
+F goal_pos
+F par
+F lore
+F hint_txt
+F insight
+END
+LT c2
+PC 3
+PT "The Periodic Fibre Sanctum"
+PP 1 3
+PP 5 6
+PC 2
+PT "  Odd denominators orbit forever under Fold (1/3 <-> 2/3) and NEVER reach 1/1!"
+PT "Flip across 1/2 with 'm' (mirror: 1/3 -> 2/3), then 'u' (upper: 2/3 -> 5/6)!"
+PT "Non-dyadic parts never halt under Fold (nonDyadic_never_halts_at_one); unfolding introduces a 2-adic shift!"
+MR Chamber
+F id
+F title
+F start_pos
+F goal_pos
+F par
+F lore
+F hint_txt
+F insight
+END
+LT c3
+PC 4
+PT "The Autonomous Tape Lock"
+PP 7 16
+PP 1 1
+PC 4
+PT "  The 4-bit autonomous tape [0,1,1,0] is encoded in ONE fraction: 7/16. Shift it to 1/1!"
+PT "Press 'f' (fold) four times to shift all 4 tape bits autonomously into 1/1!"
+PT "One fraction p/2^n IS an autonomous Turing tape; n Folds read all n bits and halt at 1/1!"
+MR Chamber
+F id
+F title
+F start_pos
+F goal_pos
+F par
+F lore
+F hint_txt
+F insight
+END
+LT c4
+PL
+LT xs
+LV xs
+LV c4
+BO LPP
+ST xs
+LV xs
+LV c3
+BO LPP
+ST xs
+LV xs
+LV c2
+BO LPP
+ST xs
+LV xs
+LV c1
+BO LPP
+ST xs
+LV xs
+RT
+END
+FN main
+DO
+PT "========================================================"
+SY
+PT "      FOLD LABYRINTH: PATH TO THE ONE (SFT v4, v2.0)    "
+SY
+PT "   Written 100% in FoldProse | Zero Floats | Zero '0'   "
+SY
+PT "========================================================"
+SY
+PT "  Legend: @ = you, * = goal, | = 1/2 axis, # = unison"
+SY
+CL show_help EMPTY
+LT h
+CL make_chambers EMPTY
+LT chambers
+LV chambers
+LT remaining
+PC 1
+LT score
+PB T
+LT cleared_all
+WH
+LV remaining
+UO LEM
+UO NOT
+LV cleared_all
+BO AND
+DO
+LV remaining
+UO LHD
+LT ch
+LV remaining
+UO LTL
+ST remaining
+LV ch
+CL play_chamber N 1
+LT pts
+LV pts
+PC 1
+BO EQ
+IF
+PB F
+ST cleared_all
+ELSE
+LV score
+LV pts
+BO ADD
+ST score
+END
+END
+PT ""
+SY
+LV cleared_all
+IF
+PT "========================================================"
+SY
+PT "   VICTORY! YOU MASTERED ALL 4 SFT FOLD CHAMBERS!       "
+SY
+PT "   Final Exact SFT Resonance Score: "
+LV score
+UO SHW
+PT " / 41 (Par-Optimal!)"
+BO JON
+BO JON
+SY
+PT "========================================================"
+SY
+ELSE
+PT "  Journey paused. Current Exact SFT Score: "
+LV score
+UO SHW
+BO JON
+SY
+END
+LV score
+RT
+END
+HALT

@@ -1,0 +1,6 @@
+name = "sft_autonomous_turing_tape"
+version = "1.0.0"
+defaultTargets = ["SFT"]
+
+[[lean_lib]]
+name = "SFT"

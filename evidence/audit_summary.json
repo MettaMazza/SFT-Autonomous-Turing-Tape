@@ -1,0 +1,127 @@
+{
+  "modules": [
+    {
+      "declarations": 247,
+      "module": "SFT.Applications.FoldProse.Values",
+      "violations": []
+    },
+    {
+      "declarations": 150,
+      "module": "SFT.Applications.FoldProse.Types",
+      "violations": []
+    },
+    {
+      "declarations": 386,
+      "module": "SFT.Applications.FoldProse.Syntax",
+      "violations": []
+    },
+    {
+      "declarations": 132,
+      "module": "SFT.Applications.FoldProse.Lexer",
+      "violations": []
+    },
+    {
+      "declarations": 147,
+      "module": "SFT.Applications.FoldProse.Parser",
+      "violations": []
+    },
+    {
+      "declarations": 54,
+      "module": "SFT.Applications.FoldProse.EmitProse",
+      "violations": []
+    },
+    {
+      "declarations": 193,
+      "module": "SFT.Applications.FoldProse.Checker",
+      "violations": []
+    },
+    {
+      "declarations": 165,
+      "module": "SFT.Applications.FoldProse.Semantics",
+      "violations": []
+    },
+    {
+      "declarations": 308,
+      "module": "SFT.Applications.FoldProse.Bytecode",
+      "violations": []
+    },
+    {
+      "declarations": 74,
+      "module": "SFT.Applications.FoldProse.VM",
+      "violations": []
+    },
+    {
+      "declarations": 37,
+      "module": "SFT.Applications.FoldProse.Compiler",
+      "violations": []
+    },
+    {
+      "declarations": 322,
+      "module": "SFT.Applications.FoldProse.Soundness",
+      "violations": []
+    },
+    {
+      "declarations": 493,
+      "module": "SFT.Applications.FoldProse.CodecSoundness",
+      "violations": []
+    },
+    {
+      "declarations": 325,
+      "module": "SFT.Applications.FoldProse.CheckerSoundness",
+      "violations": []
+    },
+    {
+      "declarations": 960,
+      "module": "SFT.Applications.FoldProse.ProseSoundness",
+      "violations": []
+    },
+    {
+      "declarations": 2537,
+      "module": "SFT.Applications.FoldProse.SelfHostCompiler",
+      "violations": []
+    },
+    {
+      "declarations": 220,
+      "module": "SFT.Applications.FoldProse.SelfHostCore",
+      "violations": []
+    },
+    {
+      "declarations": 142,
+      "module": "SFT.Applications.FoldProse.SelfHostBackend",
+      "violations": []
+    },
+    {
+      "declarations": 287,
+      "module": "SFT.Applications.FoldProse.SelfHostChecker",
+      "violations": []
+    },
+    {
+      "declarations": 275,
+      "module": "SFT.Applications.FoldProse.SelfHostParser",
+      "violations": []
+    },
+    {
+      "declarations": 180,
+      "module": "SFT.Applications.FoldProse.SelfHostSoundness",
+      "violations": []
+    },
+    {
+      "declarations": 226,
+      "module": "SFT.Applications.FoldProse.Admission",
+      "violations": []
+    },
+    {
+      "declarations": 336,
+      "module": "SFT.Applications.FoldProse.AutonomousTape",
+      "violations": []
+    },
+    {
+      "declarations": 104,
+      "module": "SFT.Applications.FoldProse.AutonomousTapeAdmission",
+      "violations": []
+    }
+  ],
+  "total_declarations": 8300,
+  "total_violations": 0,
+  "seconds": 3.367
+}

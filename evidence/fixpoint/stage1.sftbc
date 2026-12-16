@@ -1,0 +1,11215 @@
+SFTBC 1
+FN is_space_byte
+P b
+DO
+LV b
+PC 32
+BO EQ
+LV b
+PC 9
+BO EQ
+BO OR
+LV b
+PC 10
+BO EQ
+BO OR
+LV b
+PC 13
+BO EQ
+BO OR
+RT
+END
+FN is_digit_byte
+P b
+DO
+LV b
+PC 48
+BO GE
+LV b
+PC 57
+BO LE
+BO AND
+RT
+END
+FN is_alpha_byte
+P b
+DO
+LV b
+PC 65
+BO GE
+LV b
+PC 90
+BO LE
+BO AND
+LT upper
+LV b
+PC 97
+BO GE
+LV b
+PC 122
+BO LE
+BO AND
+LT lower
+LV upper
+LV lower
+BO OR
+LV b
+PC 95
+BO EQ
+BO OR
+RT
+END
+FN is_word_byte
+P b
+DO
+LV b
+CL is_alpha_byte N 1
+LV b
+CL is_digit_byte N 1
+BO OR
+RT
+END
+FN lex_source
+P src
+DO
+PC 1
+LT pos
+PL
+LT acc
+WH
+LV src
+LV pos
+BO THS
+DO
+LV src
+LV pos
+BO CHC
+LT b
+LV b
+CL is_space_byte N 1
+IF
+LV pos
+PC 1
+BO ADD
+ST pos
+ELSE
+LV b
+PC 35
+BO EQ
+IF
+LV pos
+PC 1
+BO ADD
+ST pos
+PB T
+LT in_cmt
+WH
+LV in_cmt
+LV src
+LV pos
+BO THS
+BO AND
+DO
+LV src
+LV pos
+BO CHC
+LT cb
+LV pos
+PC 1
+BO ADD
+ST pos
+LV cb
+PC 10
+BO EQ
+IF
+PB F
+ST in_cmt
+ELSE
+END
+END
+ELSE
+LV b
+PC 46
+BO EQ
+IF
+LV acc
+MC Tok TDot EMPTY
+BO LPP
+ST acc
+LV pos
+PC 1
+BO ADD
+ST pos
+ELSE
+LV b
+PC 44
+BO EQ
+IF
+LV acc
+MC Tok TComma EMPTY
+BO LPP
+ST acc
+LV pos
+PC 1
+BO ADD
+ST pos
+ELSE
+LV b
+PC 40
+BO EQ
+IF
+LV acc
+MC Tok TLParen EMPTY
+BO LPP
+ST acc
+LV pos
+PC 1
+BO ADD
+ST pos
+ELSE
+LV b
+PC 41
+BO EQ
+IF
+LV acc
+MC Tok TRParen EMPTY
+BO LPP
+ST acc
+LV pos
+PC 1
+BO ADD
+ST pos
+ELSE
+LV b
+PC 39
+BO EQ
+IF
+LV pos
+PC 1
+BO ADD
+LT p1
+LV src
+LV p1
+BO THS
+IF
+LV src
+LV p1
+BO CHC
+LT b1
+LV b1
+PC 115
+BO EQ
+IF
+LV acc
+MC Tok TAposS EMPTY
+BO LPP
+ST acc
+LV pos
+PC 2
+BO ADD
+ST pos
+ELSE
+PT "expected 's after apostrophe"
+MC LexRes LexErr N 1
+RT
+END
+ELSE
+PT "expected 's after apostrophe"
+MC LexRes LexErr N 1
+RT
+END
+ELSE
+LV b
+PC 45
+BO EQ
+IF
+PT "SFT forbids negative numeric sign '-'"
+MC LexRes LexErr N 1
+RT
+ELSE
+LV b
+PC 34
+BO EQ
+IF
+LV pos
+PC 1
+BO ADD
+ST pos
+PL
+LT parts
+LV pos
+LT seg_start
+PB F
+LT closed
+WH
+LV closed
+UO NOT
+LV src
+LV pos
+BO THS
+BO AND
+DO
+LV src
+LV pos
+BO CHC
+LT sb
+LV sb
+PC 34
+BO EQ
+IF
+LV pos
+LV seg_start
+BO GT
+IF
+LV parts
+LV src
+LV seg_start
+LV pos
+LV seg_start
+BO SUB
+TS
+BO LPP
+ST parts
+ELSE
+END
+PB T
+ST closed
+LV pos
+PC 1
+BO ADD
+ST pos
+ELSE
+LV sb
+PC 92
+BO EQ
+IF
+LV pos
+LV seg_start
+BO GT
+IF
+LV parts
+LV src
+LV seg_start
+LV pos
+LV seg_start
+BO SUB
+TS
+BO LPP
+ST parts
+ELSE
+END
+LV pos
+PC 1
+BO ADD
+LT np
+LV src
+LV np
+BO THS
+UO NOT
+IF
+PT "unterminated string escape"
+MC LexRes LexErr N 1
+RT
+ELSE
+END
+LV src
+LV np
+BO CHC
+LT eb
+LV eb
+PC 110
+BO EQ
+IF
+LV parts
+PC 10
+UO CFC
+BO LPP
+ST parts
+ELSE
+LV eb
+PC 116
+BO EQ
+IF
+LV parts
+PC 9
+UO CFC
+BO LPP
+ST parts
+ELSE
+LV eb
+PC 34
+BO EQ
+IF
+LV parts
+PC 34
+UO CFC
+BO LPP
+ST parts
+ELSE
+LV eb
+PC 92
+BO EQ
+IF
+LV parts
+PC 92
+UO CFC
+BO LPP
+ST parts
+ELSE
+PT "unsupported escape sequence in string literal"
+MC LexRes LexErr N 1
+RT
+END
+END
+END
+END
+LV pos
+PC 2
+BO ADD
+ST pos
+LV pos
+ST seg_start
+ELSE
+LV pos
+PC 1
+BO ADD
+ST pos
+END
+END
+END
+LV closed
+UO NOT
+IF
+PT "unterminated string literal"
+MC LexRes LexErr N 1
+RT
+ELSE
+END
+LV parts
+UO LRV
+UO TJN
+LT lit_txt
+LV acc
+LV lit_txt
+MC Tok TText N 1
+BO LPP
+ST acc
+ELSE
+LV b
+CL is_digit_byte N 1
+IF
+LV b
+PC 48
+BO EQ
+IF
+PT "SFT forbids semantic zero or leading-zero literal"
+MC LexRes LexErr N 1
+RT
+ELSE
+END
+LV b
+PC 48
+BO SUB
+LT num_val
+LV pos
+PC 1
+BO ADD
+ST pos
+PB T
+LT reading_num
+WH
+LV reading_num
+LV src
+LV pos
+BO THS
+BO AND
+DO
+LV src
+LV pos
+BO CHC
+LT db
+LV db
+CL is_digit_byte N 1
+IF
+LV db
+PC 48
+BO EQ
+IF
+LV num_val
+PC 10
+BO MUL
+ST num_val
+ELSE
+LV num_val
+PC 10
+BO MUL
+LV db
+PC 48
+BO SUB
+BO ADD
+ST num_val
+END
+LV pos
+PC 1
+BO ADD
+ST pos
+ELSE
+PB F
+ST reading_num
+END
+END
+LV src
+LV pos
+BO THS
+IF
+LV src
+LV pos
+BO CHC
+LT maybe_dot
+LV maybe_dot
+PC 46
+BO EQ
+IF
+LV pos
+PC 1
+BO ADD
+LT after_dot
+LV src
+LV after_dot
+BO THS
+IF
+LV src
+LV after_dot
+BO CHC
+LT frac_b
+LV frac_b
+CL is_digit_byte N 1
+IF
+PT "SFT forbids floating-point literals"
+MC LexRes LexErr N 1
+RT
+ELSE
+END
+ELSE
+END
+ELSE
+END
+ELSE
+END
+LV acc
+LV num_val
+MC Tok TCount N 1
+BO LPP
+ST acc
+ELSE
+LV b
+CL is_alpha_byte N 1
+IF
+LV pos
+LT start_p
+LV pos
+PC 1
+BO ADD
+ST pos
+PB T
+LT reading_w
+WH
+LV reading_w
+LV src
+LV pos
+BO THS
+BO AND
+DO
+LV src
+LV pos
+BO CHC
+LT wb
+LV wb
+CL is_word_byte N 1
+IF
+LV pos
+PC 1
+BO ADD
+ST pos
+ELSE
+PB F
+ST reading_w
+END
+END
+LV pos
+LV start_p
+BO SUB
+LT wlen
+LV src
+LV start_p
+LV wlen
+TS
+LT word_txt
+LV acc
+LV word_txt
+MC Tok TWord N 1
+BO LPP
+ST acc
+ELSE
+PT "unexpected character in FoldProse source"
+MC LexRes LexErr N 1
+RT
+END
+END
+END
+END
+END
+END
+END
+END
+END
+END
+END
+END
+LV acc
+UO LRV
+MC LexRes LexOk N 1
+RT
+END
+FN tok_is_word
+P tok
+P target
+DO
+LV tok
+CK
+ARM TWord
+B s
+DO
+LV s
+LV target
+BO EQ
+RT
+END
+ARM TCount
+B v
+DO
+PB F
+RT
+END
+ARM TText
+B s
+DO
+PB F
+RT
+END
+ARM TDot
+DO
+PB F
+RT
+END
+ARM TComma
+DO
+PB F
+RT
+END
+ARM TLParen
+DO
+PB F
+RT
+END
+ARM TRParen
+DO
+PB F
+RT
+END
+ARM TAposS
+DO
+PB F
+RT
+END
+END
+END
+FN expect_word
+P target
+P toks
+DO
+LV toks
+UO LEM
+IF
+PT "unexpected end of input, expected "
+LV target
+BO JON
+MC RestRes RestErr N 1
+RT
+ELSE
+END
+LV toks
+UO LHD
+LT hd
+LV hd
+LV target
+CL tok_is_word N 2
+IF
+LV toks
+UO LTL
+MC RestRes RestOk N 1
+RT
+ELSE
+END
+PT "expected keyword "
+LV target
+BO JON
+MC RestRes RestErr N 1
+RT
+END
+FN expect_dot
+P toks
+DO
+LV toks
+UO LEM
+IF
+PT "unexpected end of input, expected '.'"
+MC RestRes RestErr N 1
+RT
+ELSE
+END
+LV toks
+UO LHD
+LT hd
+LV hd
+CK
+ARM TDot
+DO
+LV toks
+UO LTL
+MC RestRes RestOk N 1
+RT
+END
+ARM TWord
+B s
+DO
+PT "expected '.' at end of sentence, got "
+LV s
+BO JON
+MC RestRes RestErr N 1
+RT
+END
+ARM TCount
+B v
+DO
+PT "expected '.' at end of sentence"
+MC RestRes RestErr N 1
+RT
+END
+ARM TText
+B s
+DO
+PT "expected '.' at end of sentence"
+MC RestRes RestErr N 1
+RT
+END
+ARM TComma
+DO
+PT "expected '.' at end of sentence"
+MC RestRes RestErr N 1
+RT
+END
+ARM TLParen
+DO
+PT "expected '.' at end of sentence"
+MC RestRes RestErr N 1
+RT
+END
+ARM TRParen
+DO
+PT "expected '.' at end of sentence"
+MC RestRes RestErr N 1
+RT
+END
+ARM TAposS
+DO
+PT "expected '.' at end of sentence"
+MC RestRes RestErr N 1
+RT
+END
+END
+END
+FN expect_rparen
+P toks
+DO
+LV toks
+UO LEM
+IF
+PT "unexpected end of input, expected ')'"
+MC RestRes RestErr N 1
+RT
+ELSE
+END
+LV toks
+UO LHD
+LT hd
+LV hd
+CK
+ARM TRParen
+DO
+LV toks
+UO LTL
+MC RestRes RestOk N 1
+RT
+END
+ARM TWord
+B s
+DO
+PT "expected ')'"
+MC RestRes RestErr N 1
+RT
+END
+ARM TCount
+B v
+DO
+PT "expected ')'"
+MC RestRes RestErr N 1
+RT
+END
+ARM TText
+B s
+DO
+PT "expected ')'"
+MC RestRes RestErr N 1
+RT
+END
+ARM TDot
+DO
+PT "expected ')'"
+MC RestRes RestErr N 1
+RT
+END
+ARM TComma
+DO
+PT "expected ')'"
+MC RestRes RestErr N 1
+RT
+END
+ARM TLParen
+DO
+PT "expected ')'"
+MC RestRes RestErr N 1
+RT
+END
+ARM TAposS
+DO
+PT "expected ')'"
+MC RestRes RestErr N 1
+RT
+END
+END
+END
+FN expect_ident
+P toks
+DO
+LV toks
+UO LEM
+IF
+PT "unexpected end of input, expected identifier"
+MC IdentRes IdentErr N 1
+RT
+ELSE
+END
+LV toks
+UO LHD
+LT hd
+LV hd
+CK
+ARM TWord
+B s
+DO
+LV s
+LV toks
+UO LTL
+MC IdentRes IdentOk N 2
+RT
+END
+ARM TCount
+B v
+DO
+PT "expected identifier, got count"
+MC IdentRes IdentErr N 1
+RT
+END
+ARM TText
+B s
+DO
+PT "expected identifier, got text"
+MC IdentRes IdentErr N 1
+RT
+END
+ARM TDot
+DO
+PT "expected identifier, got '.'"
+MC IdentRes IdentErr N 1
+RT
+END
+ARM TComma
+DO
+PT "expected identifier, got ','"
+MC IdentRes IdentErr N 1
+RT
+END
+ARM TLParen
+DO
+PT "expected identifier, got '('"
+MC IdentRes IdentErr N 1
+RT
+END
+ARM TRParen
+DO
+PT "expected identifier, got ')'"
+MC IdentRes IdentErr N 1
+RT
+END
+ARM TAposS
+DO
+PT "expected identifier, got possessive"
+MC IdentRes IdentErr N 1
+RT
+END
+END
+END
+FN expect_count
+P toks
+DO
+LV toks
+UO LEM
+IF
+PT "unexpected end of input, expected positive count"
+MC CountRes CountErr N 1
+RT
+ELSE
+END
+LV toks
+UO LHD
+LT hd
+LV hd
+CK
+ARM TCount
+B v
+DO
+LV v
+LV toks
+UO LTL
+MC CountRes CountOk N 2
+RT
+END
+ARM TWord
+B s
+DO
+PT "expected positive count"
+MC CountRes CountErr N 1
+RT
+END
+ARM TText
+B s
+DO
+PT "expected positive count"
+MC CountRes CountErr N 1
+RT
+END
+ARM TDot
+DO
+PT "expected positive count"
+MC CountRes CountErr N 1
+RT
+END
+ARM TComma
+DO
+PT "expected positive count"
+MC CountRes CountErr N 1
+RT
+END
+ARM TLParen
+DO
+PT "expected positive count"
+MC CountRes CountErr N 1
+RT
+END
+ARM TRParen
+DO
+PT "expected positive count"
+MC CountRes CountErr N 1
+RT
+END
+ARM TAposS
+DO
+PT "expected positive count"
+MC CountRes CountErr N 1
+RT
+END
+END
+END
+FN parse_type
+P toks
+DO
+LV toks
+UO LEM
+IF
+PT "unexpected end of input while parsing type"
+MC TypeRes TypeErr N 1
+RT
+ELSE
+END
+LV toks
+CL expect_ident N 1
+LT idr
+LV idr
+CK
+ARM IdentErr
+B msg
+DO
+LV msg
+MC TypeRes TypeErr N 1
+RT
+END
+ARM IdentOk
+B w
+B rest
+DO
+LV w
+PT "Count"
+BO EQ
+IF
+MC FType TyCount EMPTY
+LV rest
+MC TypeRes TypeOk N 2
+RT
+ELSE
+END
+LV w
+PT "Part"
+BO EQ
+IF
+MC FType TyPart EMPTY
+LV rest
+MC TypeRes TypeOk N 2
+RT
+ELSE
+END
+LV w
+PT "Ratio"
+BO EQ
+IF
+MC FType TyRatio EMPTY
+LV rest
+MC TypeRes TypeOk N 2
+RT
+ELSE
+END
+LV w
+PT "Scalar"
+BO EQ
+IF
+MC FType TyScalar EMPTY
+LV rest
+MC TypeRes TypeOk N 2
+RT
+ELSE
+END
+LV w
+PT "Bool"
+BO EQ
+IF
+MC FType TyBool EMPTY
+LV rest
+MC TypeRes TypeOk N 2
+RT
+ELSE
+END
+LV w
+PT "Text"
+BO EQ
+IF
+MC FType TyText EMPTY
+LV rest
+MC TypeRes TypeOk N 2
+RT
+ELSE
+END
+LV w
+PT "List"
+BO EQ
+IF
+PT "of"
+LV rest
+CL expect_word N 2
+LT r1
+LV r1
+CK
+ARM RestErr
+B em
+DO
+LV em
+MC TypeRes TypeErr N 1
+RT
+END
+ARM RestOk
+B tail1
+DO
+LV tail1
+CL parse_type N 1
+LT inner_r
+LV inner_r
+CK
+ARM TypeErr
+B em2
+DO
+LV em2
+MC TypeRes TypeErr N 1
+RT
+END
+ARM TypeOk
+B inner_ty
+B tail2
+DO
+LV inner_ty
+MC FType TyList N 1
+LV tail2
+MC TypeRes TypeOk N 2
+RT
+END
+END
+END
+END
+ELSE
+END
+LV w
+MC FType TyRecord N 1
+LV rest
+MC TypeRes TypeOk N 2
+RT
+END
+END
+END
+FN unary_tag_of
+P w
+DO
+LV w
+PT "not"
+BO EQ
+IF
+PT "NOT"
+RT
+ELSE
+END
+LV w
+PT "fold"
+BO EQ
+IF
+PT "FLD"
+RT
+ELSE
+END
+LV w
+PT "lower_preimage"
+BO EQ
+IF
+PT "LPR"
+RT
+ELSE
+END
+LV w
+PT "upper_preimage"
+BO EQ
+IF
+PT "UPR"
+RT
+ELSE
+END
+LV w
+PT "mirror"
+BO EQ
+IF
+PT "MIR"
+RT
+ELSE
+END
+LV w
+PT "is_proper"
+BO EQ
+IF
+PT "PRP"
+RT
+ELSE
+END
+LV w
+PT "part_num"
+BO EQ
+IF
+PT "PNM"
+RT
+ELSE
+END
+LV w
+PT "part_den"
+BO EQ
+IF
+PT "PDN"
+RT
+ELSE
+END
+LV w
+PT "part_to_ratio"
+BO EQ
+IF
+PT "PTR"
+RT
+ELSE
+END
+LV w
+PT "ratio_num"
+BO EQ
+IF
+PT "RNM"
+RT
+ELSE
+END
+LV w
+PT "ratio_den"
+BO EQ
+IF
+PT "RDN"
+RT
+ELSE
+END
+LV w
+PT "reciprocal"
+BO EQ
+IF
+PT "RCP"
+RT
+ELSE
+END
+LV w
+PT "forward"
+BO EQ
+IF
+PT "FWD"
+RT
+ELSE
+END
+LV w
+PT "counter"
+BO EQ
+IF
+PT "CTR"
+RT
+ELSE
+END
+LV w
+PT "negate"
+BO EQ
+IF
+PT "NEG"
+RT
+ELSE
+END
+LV w
+PT "is_empty_one"
+BO EQ
+IF
+PT "IEO"
+RT
+ELSE
+END
+LV w
+PT "show"
+BO EQ
+IF
+PT "SHW"
+RT
+ELSE
+END
+LV w
+PT "text_empty"
+BO EQ
+IF
+PT "TEM"
+RT
+ELSE
+END
+LV w
+PT "list_empty"
+BO EQ
+IF
+PT "LEM"
+RT
+ELSE
+END
+LV w
+PT "char_from_code"
+BO EQ
+IF
+PT "CFC"
+RT
+ELSE
+END
+LV w
+PT "list_head"
+BO EQ
+IF
+PT "LHD"
+RT
+ELSE
+END
+LV w
+PT "list_tail"
+BO EQ
+IF
+PT "LTL"
+RT
+ELSE
+END
+LV w
+PT "list_reverse"
+BO EQ
+IF
+PT "LRV"
+RT
+ELSE
+END
+LV w
+PT "text_join"
+BO EQ
+IF
+PT "TJN"
+RT
+ELSE
+END
+PT ""
+RT
+END
+FN unary_needs_of
+P w
+DO
+LV w
+PT "not"
+BO EQ
+LV w
+PT "forward"
+BO EQ
+BO OR
+LV w
+PT "counter"
+BO EQ
+BO OR
+LV w
+PT "show"
+BO EQ
+BO OR
+LV w
+PT "char_from_code"
+BO EQ
+BO OR
+IF
+PB F
+RT
+ELSE
+END
+PB T
+RT
+END
+FN mul_tag_of
+P w
+DO
+LV w
+PT "times"
+BO EQ
+IF
+PT "MUL"
+RT
+ELSE
+END
+LV w
+PT "divided_by"
+BO EQ
+IF
+PT "DIV"
+RT
+ELSE
+END
+LV w
+PT "quotient_by"
+BO EQ
+IF
+PT "QUO"
+RT
+ELSE
+END
+LV w
+PT "held_remainder_by"
+BO EQ
+IF
+PT "HRM"
+RT
+ELSE
+END
+PT ""
+RT
+END
+FN add_tag_of
+P w
+DO
+LV w
+PT "plus"
+BO EQ
+IF
+PT "ADD"
+RT
+ELSE
+END
+LV w
+PT "minus"
+BO EQ
+IF
+PT "SUB"
+RT
+ELSE
+END
+LV w
+PT "joined_with"
+BO EQ
+IF
+PT "JON"
+RT
+ELSE
+END
+PT ""
+RT
+END
+FN cmp_tag_of
+P w
+DO
+LV w
+PT "equals"
+BO EQ
+IF
+PT "EQ"
+RT
+ELSE
+END
+LV w
+PT "differs_from"
+BO EQ
+IF
+PT "NEQ"
+RT
+ELSE
+END
+LV w
+PT "is_below"
+BO EQ
+IF
+PT "LT"
+RT
+ELSE
+END
+LV w
+PT "is_above"
+BO EQ
+IF
+PT "GT"
+RT
+ELSE
+END
+LV w
+PT "is_at_most"
+BO EQ
+IF
+PT "LE"
+RT
+ELSE
+END
+LV w
+PT "is_at_least"
+BO EQ
+IF
+PT "GE"
+RT
+ELSE
+END
+LV w
+PT "is_multiple_of"
+BO EQ
+IF
+PT "IMU"
+RT
+ELSE
+END
+PT ""
+RT
+END
+FN peek_word
+P toks
+DO
+LV toks
+UO LEM
+IF
+PT ""
+RT
+ELSE
+END
+LV toks
+UO LHD
+LT hd
+LV hd
+CK
+ARM TWord
+B s
+DO
+LV s
+RT
+END
+ARM TCount
+B v
+DO
+PT ""
+RT
+END
+ARM TText
+B s
+DO
+PT ""
+RT
+END
+ARM TDot
+DO
+PT ""
+RT
+END
+ARM TComma
+DO
+PT ""
+RT
+END
+ARM TLParen
+DO
+PT ""
+RT
+END
+ARM TRParen
+DO
+PT ""
+RT
+END
+ARM TAposS
+DO
+PT ""
+RT
+END
+END
+END
+FN parse_expr
+P toks
+DO
+LV toks
+CL parse_or N 1
+RT
+END
+FN parse_or
+P toks
+DO
+LV toks
+CL parse_and N 1
+LT r0
+LV r0
+CK
+ARM ExprErr
+B em
+DO
+LV em
+MC ExprRes ExprErr N 1
+RT
+END
+ARM ExprOk
+B lhs_init
+B rest_init
+DO
+LV lhs_init
+LT lhs
+LV rest_init
+LT cur
+PB T
+LT keep
+WH
+LV keep
+DO
+LV cur
+CL peek_word N 1
+LT w
+LV w
+PT "or_else"
+BO EQ
+IF
+LV cur
+UO LTL
+CL parse_and N 1
+LT r1
+LV r1
+CK
+ARM ExprErr
+B em2
+DO
+LV em2
+MC ExprRes ExprErr N 1
+RT
+END
+ARM ExprOk
+B rhs
+B tail2
+DO
+PT "OR"
+LV lhs
+LV rhs
+MC Expr EBin N 3
+ST lhs
+LV tail2
+ST cur
+END
+END
+ELSE
+PB F
+ST keep
+END
+END
+LV lhs
+LV cur
+MC ExprRes ExprOk N 2
+RT
+END
+END
+END
+FN parse_and
+P toks
+DO
+LV toks
+CL parse_cmp N 1
+LT r0
+LV r0
+CK
+ARM ExprErr
+B em
+DO
+LV em
+MC ExprRes ExprErr N 1
+RT
+END
+ARM ExprOk
+B lhs_init
+B rest_init
+DO
+LV lhs_init
+LT lhs
+LV rest_init
+LT cur
+PB T
+LT keep
+WH
+LV keep
+DO
+LV cur
+CL peek_word N 1
+LT w
+LV w
+PT "and_also"
+BO EQ
+IF
+LV cur
+UO LTL
+CL parse_cmp N 1
+LT r1
+LV r1
+CK
+ARM ExprErr
+B em2
+DO
+LV em2
+MC ExprRes ExprErr N 1
+RT
+END
+ARM ExprOk
+B rhs
+B tail2
+DO
+PT "AND"
+LV lhs
+LV rhs
+MC Expr EBin N 3
+ST lhs
+LV tail2
+ST cur
+END
+END
+ELSE
+PB F
+ST keep
+END
+END
+LV lhs
+LV cur
+MC ExprRes ExprOk N 2
+RT
+END
+END
+END
+FN parse_cmp
+P toks
+DO
+LV toks
+CL parse_add N 1
+LT r0
+LV r0
+CK
+ARM ExprErr
+B em
+DO
+LV em
+MC ExprRes ExprErr N 1
+RT
+END
+ARM ExprOk
+B lhs
+B rest
+DO
+LV rest
+CL peek_word N 1
+LT w
+LV w
+CL cmp_tag_of N 1
+LT tag
+LV tag
+UO TEM
+IF
+LV lhs
+LV rest
+MC ExprRes ExprOk N 2
+RT
+ELSE
+END
+LV rest
+UO LTL
+CL parse_add N 1
+LT r1
+LV r1
+CK
+ARM ExprErr
+B em2
+DO
+LV em2
+MC ExprRes ExprErr N 1
+RT
+END
+ARM ExprOk
+B rhs
+B tail2
+DO
+LV tag
+LV lhs
+LV rhs
+MC Expr EBin N 3
+LV tail2
+MC ExprRes ExprOk N 2
+RT
+END
+END
+END
+END
+END
+FN parse_add
+P toks
+DO
+LV toks
+CL parse_mul N 1
+LT r0
+LV r0
+CK
+ARM ExprErr
+B em
+DO
+LV em
+MC ExprRes ExprErr N 1
+RT
+END
+ARM ExprOk
+B lhs_init
+B rest_init
+DO
+LV lhs_init
+LT lhs
+LV rest_init
+LT cur
+PB T
+LT keep
+WH
+LV keep
+DO
+LV cur
+CL peek_word N 1
+LT w
+LV w
+CL add_tag_of N 1
+LT tag
+LV tag
+UO TEM
+UO NOT
+IF
+LV cur
+UO LTL
+CL parse_mul N 1
+LT r1
+LV r1
+CK
+ARM ExprErr
+B em2
+DO
+LV em2
+MC ExprRes ExprErr N 1
+RT
+END
+ARM ExprOk
+B rhs
+B tail2
+DO
+LV tag
+LV lhs
+LV rhs
+MC Expr EBin N 3
+ST lhs
+LV tail2
+ST cur
+END
+END
+ELSE
+PB F
+ST keep
+END
+END
+LV lhs
+LV cur
+MC ExprRes ExprOk N 2
+RT
+END
+END
+END
+FN parse_mul
+P toks
+DO
+LV toks
+CL parse_unary N 1
+LT r0
+LV r0
+CK
+ARM ExprErr
+B em
+DO
+LV em
+MC ExprRes ExprErr N 1
+RT
+END
+ARM ExprOk
+B lhs_init
+B rest_init
+DO
+LV lhs_init
+LT lhs
+LV rest_init
+LT cur
+PB T
+LT keep
+WH
+LV keep
+DO
+LV cur
+CL peek_word N 1
+LT w
+LV w
+CL mul_tag_of N 1
+LT tag
+LV tag
+UO TEM
+UO NOT
+IF
+LV cur
+UO LTL
+CL parse_unary N 1
+LT r1
+LV r1
+CK
+ARM ExprErr
+B em2
+DO
+LV em2
+MC ExprRes ExprErr N 1
+RT
+END
+ARM ExprOk
+B rhs
+B tail2
+DO
+LV tag
+LV lhs
+LV rhs
+MC Expr EBin N 3
+ST lhs
+LV tail2
+ST cur
+END
+END
+ELSE
+PB F
+ST keep
+END
+END
+LV lhs
+LV cur
+MC ExprRes ExprOk N 2
+RT
+END
+END
+END
+FN parse_unary
+P toks
+DO
+LV toks
+UO LEM
+IF
+PT "unexpected end of input in expression"
+MC ExprRes ExprErr N 1
+RT
+ELSE
+END
+LV toks
+CL peek_word N 1
+LT w
+LV w
+UO TEM
+UO NOT
+IF
+LV w
+CL unary_tag_of N 1
+LT tag
+LV tag
+UO TEM
+UO NOT
+IF
+LV toks
+UO LTL
+LT after_op
+LV w
+CL unary_needs_of N 1
+IF
+PT "of"
+LV after_op
+CL expect_word N 2
+LT rof
+LV rof
+CK
+ARM RestErr
+B em
+DO
+LV em
+MC ExprRes ExprErr N 1
+RT
+END
+ARM RestOk
+B after_of
+DO
+LV after_of
+CL parse_unary N 1
+LT rarg
+LV rarg
+CK
+ARM ExprErr
+B em2
+DO
+LV em2
+MC ExprRes ExprErr N 1
+RT
+END
+ARM ExprOk
+B arg_e
+B tail2
+DO
+LV tag
+LV arg_e
+MC Expr EUn N 2
+LV tail2
+MC ExprRes ExprOk N 2
+RT
+END
+END
+END
+END
+ELSE
+LV after_op
+CL parse_unary N 1
+LT rarg2
+LV rarg2
+CK
+ARM ExprErr
+B em3
+DO
+LV em3
+MC ExprRes ExprErr N 1
+RT
+END
+ARM ExprOk
+B arg_e2
+B tail3
+DO
+LV tag
+LV arg_e2
+MC Expr EUn N 2
+LV tail3
+MC ExprRes ExprOk N 2
+RT
+END
+END
+END
+ELSE
+END
+ELSE
+END
+LV toks
+CL parse_postfix N 1
+RT
+END
+FN parse_postfix
+P toks
+DO
+LV toks
+CL parse_atom N 1
+LT r0
+LV r0
+CK
+ARM ExprErr
+B em
+DO
+LV em
+MC ExprRes ExprErr N 1
+RT
+END
+ARM ExprOk
+B base_init
+B rest_init
+DO
+LV base_init
+LT base
+LV rest_init
+LT cur
+PB T
+LT keep
+WH
+LV keep
+LV cur
+UO LEM
+UO NOT
+BO AND
+DO
+LV cur
+UO LHD
+LT hd
+LV hd
+CK
+ARM TAposS
+DO
+LV cur
+UO LTL
+CL expect_ident N 1
+LT fid
+LV fid
+CK
+ARM IdentErr
+B em2
+DO
+LV em2
+MC ExprRes ExprErr N 1
+RT
+END
+ARM IdentOk
+B fname
+B tail2
+DO
+LV base
+LV fname
+MC Expr EField N 2
+ST base
+LV tail2
+ST cur
+END
+END
+END
+ARM TWord
+B s
+DO
+PB F
+ST keep
+END
+ARM TCount
+B v
+DO
+PB F
+ST keep
+END
+ARM TText
+B s
+DO
+PB F
+ST keep
+END
+ARM TDot
+DO
+PB F
+ST keep
+END
+ARM TComma
+DO
+PB F
+ST keep
+END
+ARM TLParen
+DO
+PB F
+ST keep
+END
+ARM TRParen
+DO
+PB F
+ST keep
+END
+END
+END
+LV base
+LV cur
+MC ExprRes ExprOk N 2
+RT
+END
+END
+END
+FN parse_and_expr_list
+P toks
+DO
+PL
+LT acc
+LV toks
+LT cur
+PB T
+LT keep
+WH
+LV keep
+DO
+LV cur
+CL parse_unary N 1
+LT re
+LV re
+CK
+ARM ExprErr
+B em
+DO
+LV em
+MC ExprListRes ExprListErr N 1
+RT
+END
+ARM ExprOk
+B ev
+B rest
+DO
+LV acc
+LV ev
+BO LPP
+ST acc
+LV rest
+CL peek_word N 1
+LT nw
+LV nw
+PT "and"
+BO EQ
+IF
+LV rest
+UO LTL
+ST cur
+ELSE
+LV rest
+ST cur
+PB F
+ST keep
+END
+END
+END
+END
+LV acc
+UO LRV
+LV cur
+MC ExprListRes ExprListOk N 2
+RT
+END
+FN parse_record_args
+P toks
+DO
+PL
+LT acc
+LV toks
+LT cur
+PB T
+LT keep
+WH
+LV keep
+DO
+LV cur
+CL expect_ident N 1
+LT fnr
+LV fnr
+CK
+ARM IdentErr
+B em
+DO
+LV em
+MC FieldExprListRes FieldExprListErr N 1
+RT
+END
+ARM IdentOk
+B fname
+B r1
+DO
+LV r1
+CL parse_unary N 1
+LT er
+LV er
+CK
+ARM ExprErr
+B em2
+DO
+LV em2
+MC FieldExprListRes FieldExprListErr N 1
+RT
+END
+ARM ExprOk
+B ev
+B r2
+DO
+LV fname
+LV ev
+MR FieldExpr
+F name
+F val
+END
+LT fe
+LV acc
+LV fe
+BO LPP
+ST acc
+LV r2
+UO LEM
+IF
+LV r2
+ST cur
+PB F
+ST keep
+ELSE
+LV r2
+UO LHD
+LT nxt
+LV nxt
+CK
+ARM TComma
+DO
+LV r2
+UO LTL
+LT r3
+LV r3
+UO LEM
+IF
+PT "unexpected end after ',' in record constructor"
+MC FieldExprListRes FieldExprListErr N 1
+RT
+ELSE
+END
+LV r3
+UO LHD
+LT nxt2
+LV nxt2
+CK
+ARM TWord
+B w2
+DO
+LV w2
+PT "and"
+BO EQ
+IF
+LV r3
+UO LTL
+ST cur
+ELSE
+LV r3
+ST cur
+END
+END
+ARM TCount
+B v2
+DO
+LV r3
+ST cur
+END
+ARM TText
+B s2
+DO
+LV r3
+ST cur
+END
+ARM TDot
+DO
+PT "unexpected '.' after ','"
+MC FieldExprListRes FieldExprListErr N 1
+RT
+END
+ARM TComma
+DO
+PT "unexpected ',' after ','"
+MC FieldExprListRes FieldExprListErr N 1
+RT
+END
+ARM TLParen
+DO
+PT "unexpected '(' after ','"
+MC FieldExprListRes FieldExprListErr N 1
+RT
+END
+ARM TRParen
+DO
+PT "unexpected ')' after ','"
+MC FieldExprListRes FieldExprListErr N 1
+RT
+END
+ARM TAposS
+DO
+PT "unexpected possessive after ','"
+MC FieldExprListRes FieldExprListErr N 1
+RT
+END
+END
+END
+ARM TWord
+B s
+DO
+LV s
+PT "and"
+BO EQ
+IF
+LV r2
+UO LTL
+ST cur
+ELSE
+LV r2
+ST cur
+PB F
+ST keep
+END
+END
+ARM TCount
+B v
+DO
+LV r2
+ST cur
+PB F
+ST keep
+END
+ARM TText
+B s
+DO
+LV r2
+ST cur
+PB F
+ST keep
+END
+ARM TDot
+DO
+LV r2
+ST cur
+PB F
+ST keep
+END
+ARM TLParen
+DO
+LV r2
+ST cur
+PB F
+ST keep
+END
+ARM TRParen
+DO
+LV r2
+ST cur
+PB F
+ST keep
+END
+ARM TAposS
+DO
+LV r2
+ST cur
+PB F
+ST keep
+END
+END
+END
+END
+END
+END
+END
+END
+LV acc
+UO LRV
+LV cur
+MC FieldExprListRes FieldExprListOk N 2
+RT
+END
+FN parse_atom
+P toks
+DO
+LV toks
+UO LEM
+IF
+PT "unexpected end of input in atom"
+MC ExprRes ExprErr N 1
+RT
+ELSE
+END
+LV toks
+UO LHD
+LT hd
+LV toks
+UO LTL
+LT rest
+LV hd
+CK
+ARM TCount
+B c
+DO
+LV c
+MC Expr ECount N 1
+LV rest
+MC ExprRes ExprOk N 2
+RT
+END
+ARM TText
+B txt
+DO
+LV txt
+MC Expr EText N 1
+LV rest
+MC ExprRes ExprOk N 2
+RT
+END
+ARM TLParen
+DO
+LV rest
+CL parse_expr N 1
+LT inner_r
+LV inner_r
+CK
+ARM ExprErr
+B em
+DO
+LV em
+MC ExprRes ExprErr N 1
+RT
+END
+ARM ExprOk
+B ev
+B r1
+DO
+LV r1
+CL expect_rparen N 1
+LT rp
+LV rp
+CK
+ARM RestErr
+B em2
+DO
+LV em2
+MC ExprRes ExprErr N 1
+RT
+END
+ARM RestOk
+B r2
+DO
+LV ev
+LV r2
+MC ExprRes ExprOk N 2
+RT
+END
+END
+END
+END
+END
+ARM TWord
+B s
+DO
+LV s
+LV rest
+CL parse_word_atom N 2
+RT
+END
+ARM TDot
+DO
+PT "unexpected '.' in atom"
+MC ExprRes ExprErr N 1
+RT
+END
+ARM TComma
+DO
+PT "unexpected ',' in atom"
+MC ExprRes ExprErr N 1
+RT
+END
+ARM TRParen
+DO
+PT "unexpected ')' in atom"
+MC ExprRes ExprErr N 1
+RT
+END
+ARM TAposS
+DO
+PT "unexpected possessive in atom"
+MC ExprRes ExprErr N 1
+RT
+END
+END
+END
+FN parse_word_atom
+P w
+P rest
+DO
+LV w
+PT "true"
+BO EQ
+IF
+PB T
+MC Expr EBool N 1
+LV rest
+MC ExprRes ExprOk N 2
+RT
+ELSE
+END
+LV w
+PT "false"
+BO EQ
+IF
+PB F
+MC Expr EBool N 1
+LV rest
+MC ExprRes ExprOk N 2
+RT
+ELSE
+END
+LV w
+PT "empty_one"
+BO EQ
+IF
+MC Expr EEmptyOne EMPTY
+LV rest
+MC ExprRes ExprOk N 2
+RT
+ELSE
+END
+LV w
+PT "read_line"
+BO EQ
+IF
+MC Expr EReadLine EMPTY
+LV rest
+MC ExprRes ExprOk N 2
+RT
+ELSE
+END
+LV w
+PT "read_source"
+BO EQ
+IF
+MC Expr EReadSource EMPTY
+LV rest
+MC ExprRes ExprOk N 2
+RT
+ELSE
+END
+LV w
+PT "part"
+BO EQ
+IF
+LV rest
+CL expect_count N 1
+LT c1r
+LV c1r
+CK
+ARM CountErr
+B em
+DO
+LV em
+MC ExprRes ExprErr N 1
+RT
+END
+ARM CountOk
+B c1
+B r1
+DO
+PT "over"
+LV r1
+CL expect_word N 2
+LT ov
+LV ov
+CK
+ARM RestErr
+B em2
+DO
+LV em2
+MC ExprRes ExprErr N 1
+RT
+END
+ARM RestOk
+B r2
+DO
+LV r2
+CL expect_count N 1
+LT c2r
+LV c2r
+CK
+ARM CountErr
+B em3
+DO
+LV em3
+MC ExprRes ExprErr N 1
+RT
+END
+ARM CountOk
+B c2
+B r3
+DO
+LV c1
+LV c2
+BO GT
+IF
+PT "an SFT part cannot exceed the One"
+MC ExprRes ExprErr N 1
+RT
+ELSE
+END
+LV c1
+LV c2
+BO MKP
+LT pval
+LV pval
+MC Expr EPart N 1
+LV r3
+MC ExprRes ExprOk N 2
+RT
+END
+END
+END
+END
+END
+END
+ELSE
+END
+LV w
+PT "ratio"
+BO EQ
+IF
+LV rest
+CL expect_count N 1
+LT c1r
+LV c1r
+CK
+ARM CountErr
+B em
+DO
+LV em
+MC ExprRes ExprErr N 1
+RT
+END
+ARM CountOk
+B c1
+B r1
+DO
+PT "over"
+LV r1
+CL expect_word N 2
+LT ov
+LV ov
+CK
+ARM RestErr
+B em2
+DO
+LV em2
+MC ExprRes ExprErr N 1
+RT
+END
+ARM RestOk
+B r2
+DO
+LV r2
+CL expect_count N 1
+LT c2r
+LV c2r
+CK
+ARM CountErr
+B em3
+DO
+LV em3
+MC ExprRes ExprErr N 1
+RT
+END
+ARM CountOk
+B c2
+B r3
+DO
+LV c1
+LV c2
+BO MKR
+LT rval
+LV rval
+MC Expr ERatio N 1
+LV r3
+MC ExprRes ExprOk N 2
+RT
+END
+END
+END
+END
+END
+END
+ELSE
+END
+LV w
+PT "empty"
+BO EQ
+IF
+PT "list"
+LV rest
+CL expect_word N 2
+LT rl
+LV rl
+CK
+ARM RestErr
+B em
+DO
+LV em
+MC ExprRes ExprErr N 1
+RT
+END
+ARM RestOk
+B r1
+DO
+PT "of"
+LV r1
+CL expect_word N 2
+LT rof
+LV rof
+CK
+ARM RestErr
+B em2
+DO
+LV em2
+MC ExprRes ExprErr N 1
+RT
+END
+ARM RestOk
+B r2
+DO
+LV r2
+CL parse_type N 1
+LT tr
+LV tr
+CK
+ARM TypeErr
+B em3
+DO
+LV em3
+MC ExprRes ExprErr N 1
+RT
+END
+ARM TypeOk
+B ety
+B r3
+DO
+LV ety
+MC Expr EEmptyList N 1
+LV r3
+MC ExprRes ExprOk N 2
+RT
+END
+END
+END
+END
+END
+END
+ELSE
+END
+LV w
+PT "a"
+BO EQ
+IF
+PT "new"
+LV rest
+CL expect_word N 2
+LT rn
+LV rn
+CK
+ARM RestErr
+B em
+DO
+LV em
+MC ExprRes ExprErr N 1
+RT
+END
+ARM RestOk
+B r1
+DO
+LV r1
+CL expect_ident N 1
+LT idr
+LV idr
+CK
+ARM IdentErr
+B em2
+DO
+LV em2
+MC ExprRes ExprErr N 1
+RT
+END
+ARM IdentOk
+B rname
+B r2
+DO
+PT "with"
+LV r2
+CL expect_word N 2
+LT rw
+LV rw
+CK
+ARM RestErr
+B em3
+DO
+LV em3
+MC ExprRes ExprErr N 1
+RT
+END
+ARM RestOk
+B r3
+DO
+LV r3
+CL parse_record_args N 1
+LT far
+LV far
+CK
+ARM FieldExprListErr
+B em4
+DO
+LV em4
+MC ExprRes ExprErr N 1
+RT
+END
+ARM FieldExprListOk
+B fargs
+B r4
+DO
+LV rname
+LV fargs
+MC Expr ERecord N 2
+LV r4
+MC ExprRes ExprOk N 2
+RT
+END
+END
+END
+END
+END
+END
+END
+END
+ELSE
+END
+LV w
+PT "choice"
+BO EQ
+IF
+LV rest
+CL expect_ident N 1
+LT cr
+LV cr
+CK
+ARM IdentErr
+B em
+DO
+LV em
+MC ExprRes ExprErr N 1
+RT
+END
+ARM IdentOk
+B cname
+B r1
+DO
+LV r1
+CL expect_ident N 1
+LT vr
+LV vr
+CK
+ARM IdentErr
+B em2
+DO
+LV em2
+MC ExprRes ExprErr N 1
+RT
+END
+ARM IdentOk
+B vname
+B r2
+DO
+LV r2
+CL peek_word N 1
+LT nw
+LV nw
+PT "with"
+BO EQ
+IF
+LV r2
+UO LTL
+CL parse_and_expr_list N 1
+LT alr
+LV alr
+CK
+ARM ExprListErr
+B em3
+DO
+LV em3
+MC ExprRes ExprErr N 1
+RT
+END
+ARM ExprListOk
+B args
+B r3
+DO
+LV cname
+LV vname
+LV args
+MC Expr EChoice N 3
+LV r3
+MC ExprRes ExprOk N 2
+RT
+END
+END
+ELSE
+END
+LV cname
+LV vname
+PL
+MC Expr EChoice N 3
+LV r2
+MC ExprRes ExprOk N 2
+RT
+END
+END
+END
+END
+ELSE
+END
+LV w
+PT "call"
+BO EQ
+IF
+LV rest
+CL expect_ident N 1
+LT fnr
+LV fnr
+CK
+ARM IdentErr
+B em
+DO
+LV em
+MC ExprRes ExprErr N 1
+RT
+END
+ARM IdentOk
+B fname
+B r1
+DO
+LV r1
+CL peek_word N 1
+LT nw
+LV nw
+PT "with"
+BO EQ
+IF
+LV r1
+UO LTL
+CL parse_and_expr_list N 1
+LT alr
+LV alr
+CK
+ARM ExprListErr
+B em2
+DO
+LV em2
+MC ExprRes ExprErr N 1
+RT
+END
+ARM ExprListOk
+B args
+B r2
+DO
+LV fname
+LV args
+MC Expr ECall N 2
+LV r2
+MC ExprRes ExprOk N 2
+RT
+END
+END
+ELSE
+END
+LV fname
+PL
+MC Expr ECall N 2
+LV r1
+MC ExprRes ExprOk N 2
+RT
+END
+END
+ELSE
+END
+LV w
+PT "field"
+BO EQ
+IF
+LV rest
+CL expect_ident N 1
+LT fnr
+LV fnr
+CK
+ARM IdentErr
+B em
+DO
+LV em
+MC ExprRes ExprErr N 1
+RT
+END
+ARM IdentOk
+B fname
+B r1
+DO
+PT "of"
+LV r1
+CL expect_word N 2
+LT rof
+LV rof
+CK
+ARM RestErr
+B em2
+DO
+LV em2
+MC ExprRes ExprErr N 1
+RT
+END
+ARM RestOk
+B r2
+DO
+LV r2
+CL parse_unary N 1
+LT tr
+LV tr
+CK
+ARM ExprErr
+B em3
+DO
+LV em3
+MC ExprRes ExprErr N 1
+RT
+END
+ARM ExprOk
+B target
+B r3
+DO
+LV target
+LV fname
+MC Expr EField N 2
+LV r3
+MC ExprRes ExprOk N 2
+RT
+END
+END
+END
+END
+END
+END
+ELSE
+END
+LV w
+PT "take"
+BO EQ
+IF
+LV rest
+CL parse_unary N 1
+LT sr
+LV sr
+CK
+ARM ExprErr
+B em
+DO
+LV em
+MC ExprRes ExprErr N 1
+RT
+END
+ARM ExprOk
+B small_e
+B r1
+DO
+PT "from"
+LV r1
+CL expect_word N 2
+LT rf
+LV rf
+CK
+ARM RestErr
+B em2
+DO
+LV em2
+MC ExprRes ExprErr N 1
+RT
+END
+ARM RestOk
+B r2
+DO
+LV r2
+CL parse_unary N 1
+LT lr
+LV lr
+CK
+ARM ExprErr
+B em3
+DO
+LV em3
+MC ExprRes ExprErr N 1
+RT
+END
+ARM ExprOk
+B large_e
+B r3
+DO
+PT "TAK"
+LV large_e
+LV small_e
+MC Expr EBin N 3
+LV r3
+MC ExprRes ExprOk N 2
+RT
+END
+END
+END
+END
+END
+END
+ELSE
+END
+LV w
+PT "make_part"
+BO EQ
+IF
+PT "MKP"
+PT "over"
+LV rest
+CL parse_prefix_bin N 3
+RT
+ELSE
+END
+LV w
+PT "make_ratio"
+BO EQ
+IF
+PT "MKR"
+PT "over"
+LV rest
+CL parse_prefix_bin N 3
+RT
+ELSE
+END
+LV w
+PT "text_has"
+BO EQ
+IF
+PT "THS"
+PT "at"
+LV rest
+CL parse_prefix_bin N 3
+RT
+ELSE
+END
+LV w
+PT "char_code"
+BO EQ
+IF
+PT "of"
+LV rest
+CL expect_word N 2
+LT rof
+LV rof
+CK
+ARM RestErr
+B em
+DO
+LV em
+MC ExprRes ExprErr N 1
+RT
+END
+ARM RestOk
+B r1
+DO
+PT "CHC"
+PT "at"
+LV r1
+CL parse_prefix_bin N 3
+RT
+END
+END
+ELSE
+END
+LV w
+PT "text_slice"
+BO EQ
+IF
+PT "of"
+LV rest
+CL expect_word N 2
+LT rof
+LV rof
+CK
+ARM RestErr
+B em
+DO
+LV em
+MC ExprRes ExprErr N 1
+RT
+END
+ARM RestOk
+B r0
+DO
+LV r0
+CL parse_unary N 1
+LT e1r
+LV e1r
+CK
+ARM ExprErr
+B em1
+DO
+LV em1
+MC ExprRes ExprErr N 1
+RT
+END
+ARM ExprOk
+B e1
+B r1
+DO
+PT "from"
+LV r1
+CL expect_word N 2
+LT rfr
+LV rfr
+CK
+ARM RestErr
+B em2
+DO
+LV em2
+MC ExprRes ExprErr N 1
+RT
+END
+ARM RestOk
+B r2
+DO
+LV r2
+CL parse_unary N 1
+LT e2r
+LV e2r
+CK
+ARM ExprErr
+B em3
+DO
+LV em3
+MC ExprRes ExprErr N 1
+RT
+END
+ARM ExprOk
+B e2
+B r3
+DO
+PT "for"
+LV r3
+CL expect_word N 2
+LT rfor
+LV rfor
+CK
+ARM RestErr
+B em4
+DO
+LV em4
+MC ExprRes ExprErr N 1
+RT
+END
+ARM RestOk
+B r4
+DO
+LV r4
+CL parse_unary N 1
+LT e3r
+LV e3r
+CK
+ARM ExprErr
+B em5
+DO
+LV em5
+MC ExprRes ExprErr N 1
+RT
+END
+ARM ExprOk
+B e3
+B r5
+DO
+LV e1
+LV e2
+LV e3
+MC Expr ETextSlice N 3
+LV r5
+MC ExprRes ExprOk N 2
+RT
+END
+END
+END
+END
+END
+END
+END
+END
+END
+END
+END
+END
+ELSE
+END
+LV w
+PT "list_has"
+BO EQ
+IF
+PT "LHS"
+PT "at"
+LV rest
+CL parse_prefix_bin N 3
+RT
+ELSE
+END
+LV w
+PT "item"
+BO EQ
+IF
+LV rest
+CL parse_unary N 1
+LT pr
+LV pr
+CK
+ARM ExprErr
+B em
+DO
+LV em
+MC ExprRes ExprErr N 1
+RT
+END
+ARM ExprOk
+B pos_e
+B r1
+DO
+PT "of"
+LV r1
+CL expect_word N 2
+LT rof
+LV rof
+CK
+ARM RestErr
+B em2
+DO
+LV em2
+MC ExprRes ExprErr N 1
+RT
+END
+ARM RestOk
+B r2
+DO
+LV r2
+CL parse_unary N 1
+LT xsr
+LV xsr
+CK
+ARM ExprErr
+B em3
+DO
+LV em3
+MC ExprRes ExprErr N 1
+RT
+END
+ARM ExprOk
+B xs_e
+B r3
+DO
+PT "LGT"
+LV xs_e
+LV pos_e
+MC Expr EBin N 3
+LV r3
+MC ExprRes ExprOk N 2
+RT
+END
+END
+END
+END
+END
+END
+ELSE
+END
+LV w
+PT "list_push"
+BO EQ
+IF
+PT "LPS"
+PT "with"
+LV rest
+CL parse_prefix_bin N 3
+RT
+ELSE
+END
+LV w
+PT "list_prepend"
+BO EQ
+IF
+PT "LPP"
+PT "with"
+LV rest
+CL parse_prefix_bin N 3
+RT
+ELSE
+END
+LV w
+PT "list_set"
+BO EQ
+IF
+LV rest
+CL parse_unary N 1
+LT xsr
+LV xsr
+CK
+ARM ExprErr
+B em
+DO
+LV em
+MC ExprRes ExprErr N 1
+RT
+END
+ARM ExprOk
+B xs_e
+B r1
+DO
+PT "at"
+LV r1
+CL expect_word N 2
+LT rat
+LV rat
+CK
+ARM RestErr
+B em2
+DO
+LV em2
+MC ExprRes ExprErr N 1
+RT
+END
+ARM RestOk
+B r2
+DO
+LV r2
+CL parse_unary N 1
+LT pr
+LV pr
+CK
+ARM ExprErr
+B em3
+DO
+LV em3
+MC ExprRes ExprErr N 1
+RT
+END
+ARM ExprOk
+B pos_e
+B r3
+DO
+PT "to"
+LV r3
+CL expect_word N 2
+LT rto
+LV rto
+CK
+ARM RestErr
+B em4
+DO
+LV em4
+MC ExprRes ExprErr N 1
+RT
+END
+ARM RestOk
+B r4
+DO
+LV r4
+CL parse_unary N 1
+LT vr
+LV vr
+CK
+ARM ExprErr
+B em5
+DO
+LV em5
+MC ExprRes ExprErr N 1
+RT
+END
+ARM ExprOk
+B val_e
+B r5
+DO
+LV xs_e
+LV pos_e
+LV val_e
+MC Expr EListSet N 3
+LV r5
+MC ExprRes ExprOk N 2
+RT
+END
+END
+END
+END
+END
+END
+END
+END
+END
+END
+ELSE
+END
+LV w
+MC Expr EVar N 1
+LV rest
+MC ExprRes ExprOk N 2
+RT
+END
+FN parse_prefix_bin
+P tag
+P mid_kw
+P toks
+DO
+LV toks
+CL parse_unary N 1
+LT e1r
+LV e1r
+CK
+ARM ExprErr
+B em
+DO
+LV em
+MC ExprRes ExprErr N 1
+RT
+END
+ARM ExprOk
+B e1
+B r1
+DO
+LV mid_kw
+LV r1
+CL expect_word N 2
+LT rmid
+LV rmid
+CK
+ARM RestErr
+B em2
+DO
+LV em2
+MC ExprRes ExprErr N 1
+RT
+END
+ARM RestOk
+B r2
+DO
+LV r2
+CL parse_unary N 1
+LT e2r
+LV e2r
+CK
+ARM ExprErr
+B em3
+DO
+LV em3
+MC ExprRes ExprErr N 1
+RT
+END
+ARM ExprOk
+B e2
+B r3
+DO
+LV tag
+LV e1
+LV e2
+MC Expr EBin N 3
+LV r3
+MC ExprRes ExprOk N 2
+RT
+END
+END
+END
+END
+END
+END
+END
+FN parse_binders
+P toks
+DO
+PL
+LT acc
+LV toks
+LT cur
+PB T
+LT keep
+WH
+LV keep
+DO
+LV cur
+CL expect_ident N 1
+LT idr
+LV idr
+CK
+ARM IdentErr
+B em
+DO
+LV em
+MC StrListRes StrListErr N 1
+RT
+END
+ARM IdentOk
+B bname
+B r1
+DO
+LV acc
+LV bname
+BO LPP
+ST acc
+LV r1
+CL peek_word N 1
+LT nw
+LV nw
+PT "and"
+BO EQ
+IF
+LV r1
+UO LTL
+ST cur
+ELSE
+LV r1
+ST cur
+PB F
+ST keep
+END
+END
+END
+END
+LV acc
+UO LRV
+LV cur
+MC StrListRes StrListOk N 2
+RT
+END
+FN parse_stmts
+P toks
+DO
+PL
+LT acc
+LV toks
+LT cur
+PB T
+LT keep
+WH
+LV keep
+LV cur
+UO LEM
+UO NOT
+BO AND
+DO
+LV cur
+CL peek_word N 1
+LT w
+LV w
+PT "Done"
+BO EQ
+LV w
+PT "Otherwise"
+BO EQ
+BO OR
+LV w
+PT "When"
+BO EQ
+BO OR
+IF
+PB F
+ST keep
+ELSE
+LV cur
+CL parse_stmt N 1
+LT sr
+LV sr
+CK
+ARM StmtErr
+B em
+DO
+LV em
+MC StmtListRes StmtListErr N 1
+RT
+END
+ARM StmtOk
+B st
+B rest
+DO
+LV acc
+LV st
+BO LPP
+ST acc
+LV rest
+ST cur
+END
+END
+END
+END
+LV acc
+UO LRV
+LV cur
+MC StmtListRes StmtListOk N 2
+RT
+END
+FN parse_check_arms
+P toks
+DO
+PL
+LT acc
+LV toks
+LT cur
+PB T
+LT keep
+WH
+LV keep
+DO
+LV cur
+CL peek_word N 1
+LT w
+LV w
+PT "When"
+BO EQ
+IF
+LV cur
+UO LTL
+CL expect_ident N 1
+LT vr
+LV vr
+CK
+ARM IdentErr
+B em
+DO
+LV em
+MC ArmListRes ArmListErr N 1
+RT
+END
+ARM IdentOk
+B vname
+B r1
+DO
+LV r1
+UO LEM
+IF
+PT "unexpected end in When arm"
+MC ArmListRes ArmListErr N 1
+RT
+ELSE
+END
+LV r1
+UO LHD
+LT h1
+LV h1
+CK
+ARM TWord
+B w2
+DO
+LV w2
+PT "with"
+BO EQ
+IF
+LV r1
+UO LTL
+CL parse_binders N 1
+LT br
+LV br
+CK
+ARM StrListErr
+B em2
+DO
+LV em2
+MC ArmListRes ArmListErr N 1
+RT
+END
+ARM StrListOk
+B bs
+B r2
+DO
+LV r2
+CL expect_dot N 1
+LT rdot
+LV rdot
+CK
+ARM RestErr
+B em3
+DO
+LV em3
+MC ArmListRes ArmListErr N 1
+RT
+END
+ARM RestOk
+B r3
+DO
+LV r3
+CL parse_stmts N 1
+LT body_r
+LV body_r
+CK
+ARM StmtListErr
+B em4
+DO
+LV em4
+MC ArmListRes ArmListErr N 1
+RT
+END
+ARM StmtListOk
+B arm_body
+B r4
+DO
+LV vname
+LV bs
+LV arm_body
+MR CheckArm
+F variant
+F binders
+F body
+END
+LT arm
+LV acc
+LV arm
+BO LPP
+ST acc
+LV r4
+ST cur
+END
+END
+END
+END
+END
+END
+ELSE
+PT "expected 'with' or '.' after When variant"
+MC ArmListRes ArmListErr N 1
+RT
+END
+END
+ARM TDot
+DO
+LV r1
+UO LTL
+CL parse_stmts N 1
+LT body_r2
+LV body_r2
+CK
+ARM StmtListErr
+B em4
+DO
+LV em4
+MC ArmListRes ArmListErr N 1
+RT
+END
+ARM StmtListOk
+B arm_body2
+B r4
+DO
+LV vname
+PL
+LV arm_body2
+MR CheckArm
+F variant
+F binders
+F body
+END
+LT arm2
+LV acc
+LV arm2
+BO LPP
+ST acc
+LV r4
+ST cur
+END
+END
+END
+ARM TCount
+B v
+DO
+PT "expected 'with' or '.' in When arm"
+MC ArmListRes ArmListErr N 1
+RT
+END
+ARM TText
+B s
+DO
+PT "expected 'with' or '.' in When arm"
+MC ArmListRes ArmListErr N 1
+RT
+END
+ARM TComma
+DO
+PT "expected 'with' or '.' in When arm"
+MC ArmListRes ArmListErr N 1
+RT
+END
+ARM TLParen
+DO
+PT "expected 'with' or '.' in When arm"
+MC ArmListRes ArmListErr N 1
+RT
+END
+ARM TRParen
+DO
+PT "expected 'with' or '.' in When arm"
+MC ArmListRes ArmListErr N 1
+RT
+END
+ARM TAposS
+DO
+PT "expected 'with' or '.' in When arm"
+MC ArmListRes ArmListErr N 1
+RT
+END
+END
+END
+END
+ELSE
+PB F
+ST keep
+END
+END
+LV acc
+UO LRV
+LV cur
+MC ArmListRes ArmListOk N 2
+RT
+END
+FN parse_stmt
+P toks
+DO
+LV toks
+UO LEM
+IF
+PT "unexpected end of input in statement"
+MC StmtRes StmtErr N 1
+RT
+ELSE
+END
+LV toks
+CL peek_word N 1
+LT w
+LV toks
+UO LTL
+LT rest
+LV w
+PT "Let"
+BO EQ
+IF
+LV rest
+CL expect_ident N 1
+LT idr
+LV idr
+CK
+ARM IdentErr
+B em
+DO
+LV em
+MC StmtRes StmtErr N 1
+RT
+END
+ARM IdentOk
+B vname
+B r1
+DO
+PT "be"
+LV r1
+CL expect_word N 2
+LT rbe
+LV rbe
+CK
+ARM RestErr
+B em2
+DO
+LV em2
+MC StmtRes StmtErr N 1
+RT
+END
+ARM RestOk
+B r2
+DO
+LV r2
+CL parse_expr N 1
+LT er
+LV er
+CK
+ARM ExprErr
+B em3
+DO
+LV em3
+MC StmtRes StmtErr N 1
+RT
+END
+ARM ExprOk
+B ev
+B r3
+DO
+LV r3
+CL expect_dot N 1
+LT rd
+LV rd
+CK
+ARM RestErr
+B em4
+DO
+LV em4
+MC StmtRes StmtErr N 1
+RT
+END
+ARM RestOk
+B r4
+DO
+LV vname
+LV ev
+MC Stmt SLet N 2
+LV r4
+MC StmtRes StmtOk N 2
+RT
+END
+END
+END
+END
+END
+END
+END
+END
+ELSE
+END
+LV w
+PT "Set"
+BO EQ
+IF
+LV rest
+CL expect_ident N 1
+LT idr
+LV idr
+CK
+ARM IdentErr
+B em
+DO
+LV em
+MC StmtRes StmtErr N 1
+RT
+END
+ARM IdentOk
+B vname
+B r1
+DO
+PT "to"
+LV r1
+CL expect_word N 2
+LT rto
+LV rto
+CK
+ARM RestErr
+B em2
+DO
+LV em2
+MC StmtRes StmtErr N 1
+RT
+END
+ARM RestOk
+B r2
+DO
+LV r2
+CL parse_expr N 1
+LT er
+LV er
+CK
+ARM ExprErr
+B em3
+DO
+LV em3
+MC StmtRes StmtErr N 1
+RT
+END
+ARM ExprOk
+B ev
+B r3
+DO
+LV r3
+CL expect_dot N 1
+LT rd
+LV rd
+CK
+ARM RestErr
+B em4
+DO
+LV em4
+MC StmtRes StmtErr N 1
+RT
+END
+ARM RestOk
+B r4
+DO
+LV vname
+LV ev
+MC Stmt SSet N 2
+LV r4
+MC StmtRes StmtOk N 2
+RT
+END
+END
+END
+END
+END
+END
+END
+END
+ELSE
+END
+LV w
+PT "Say"
+BO EQ
+IF
+LV rest
+CL parse_expr N 1
+LT er
+LV er
+CK
+ARM ExprErr
+B em
+DO
+LV em
+MC StmtRes StmtErr N 1
+RT
+END
+ARM ExprOk
+B ev
+B r1
+DO
+LV r1
+CL expect_dot N 1
+LT rd
+LV rd
+CK
+ARM RestErr
+B em2
+DO
+LV em2
+MC StmtRes StmtErr N 1
+RT
+END
+ARM RestOk
+B r2
+DO
+LV ev
+MC Stmt SSay N 1
+LV r2
+MC StmtRes StmtOk N 2
+RT
+END
+END
+END
+END
+ELSE
+END
+LV w
+PT "Give"
+BO EQ
+IF
+PT "back"
+LV rest
+CL expect_word N 2
+LT rb
+LV rb
+CK
+ARM RestErr
+B em
+DO
+LV em
+MC StmtRes StmtErr N 1
+RT
+END
+ARM RestOk
+B r1
+DO
+LV r1
+CL parse_expr N 1
+LT er
+LV er
+CK
+ARM ExprErr
+B em2
+DO
+LV em2
+MC StmtRes StmtErr N 1
+RT
+END
+ARM ExprOk
+B ev
+B r2
+DO
+LV r2
+CL expect_dot N 1
+LT rd
+LV rd
+CK
+ARM RestErr
+B em3
+DO
+LV em3
+MC StmtRes StmtErr N 1
+RT
+END
+ARM RestOk
+B r3
+DO
+LV ev
+MC Stmt SReturn N 1
+LV r3
+MC StmtRes StmtOk N 2
+RT
+END
+END
+END
+END
+END
+END
+ELSE
+END
+LV w
+PT "If"
+BO EQ
+IF
+LV rest
+CL parse_expr N 1
+LT cr
+LV cr
+CK
+ARM ExprErr
+B em
+DO
+LV em
+MC StmtRes StmtErr N 1
+RT
+END
+ARM ExprOk
+B cond_e
+B r1
+DO
+LV r1
+CL expect_dot N 1
+LT rd1
+LV rd1
+CK
+ARM RestErr
+B em2
+DO
+LV em2
+MC StmtRes StmtErr N 1
+RT
+END
+ARM RestOk
+B r2
+DO
+LV r2
+CL parse_stmts N 1
+LT tbr
+LV tbr
+CK
+ARM StmtListErr
+B em3
+DO
+LV em3
+MC StmtRes StmtErr N 1
+RT
+END
+ARM StmtListOk
+B tb
+B r3
+DO
+LV r3
+CL peek_word N 1
+LT nw
+LV nw
+PT "Otherwise"
+BO EQ
+IF
+LV r3
+UO LTL
+CL expect_dot N 1
+LT rd2
+LV rd2
+CK
+ARM RestErr
+B em4
+DO
+LV em4
+MC StmtRes StmtErr N 1
+RT
+END
+ARM RestOk
+B r4
+DO
+LV r4
+CL parse_stmts N 1
+LT ebr
+LV ebr
+CK
+ARM StmtListErr
+B em5
+DO
+LV em5
+MC StmtRes StmtErr N 1
+RT
+END
+ARM StmtListOk
+B eb
+B r5
+DO
+PT "Done"
+LV r5
+CL expect_word N 2
+LT rdone
+LV rdone
+CK
+ARM RestErr
+B em6
+DO
+LV em6
+MC StmtRes StmtErr N 1
+RT
+END
+ARM RestOk
+B r6
+DO
+LV r6
+CL expect_dot N 1
+LT rd3
+LV rd3
+CK
+ARM RestErr
+B em7
+DO
+LV em7
+MC StmtRes StmtErr N 1
+RT
+END
+ARM RestOk
+B r7
+DO
+LV cond_e
+LV tb
+LV eb
+MC Stmt SIf N 3
+LV r7
+MC StmtRes StmtOk N 2
+RT
+END
+END
+END
+END
+END
+END
+END
+END
+ELSE
+END
+LV nw
+PT "Done"
+BO EQ
+IF
+LV r3
+UO LTL
+CL expect_dot N 1
+LT rd4
+LV rd4
+CK
+ARM RestErr
+B em8
+DO
+LV em8
+MC StmtRes StmtErr N 1
+RT
+END
+ARM RestOk
+B r8
+DO
+LV cond_e
+LV tb
+PL
+MC Stmt SIf N 3
+LV r8
+MC StmtRes StmtOk N 2
+RT
+END
+END
+ELSE
+END
+PT "expected Otherwise. or Done. to close If"
+MC StmtRes StmtErr N 1
+RT
+END
+END
+END
+END
+END
+END
+ELSE
+END
+LV w
+PT "While"
+BO EQ
+IF
+LV rest
+CL parse_expr N 1
+LT cr
+LV cr
+CK
+ARM ExprErr
+B em
+DO
+LV em
+MC StmtRes StmtErr N 1
+RT
+END
+ARM ExprOk
+B cond_e
+B r1
+DO
+LV r1
+CL expect_dot N 1
+LT rd1
+LV rd1
+CK
+ARM RestErr
+B em2
+DO
+LV em2
+MC StmtRes StmtErr N 1
+RT
+END
+ARM RestOk
+B r2
+DO
+LV r2
+CL parse_stmts N 1
+LT br
+LV br
+CK
+ARM StmtListErr
+B em3
+DO
+LV em3
+MC StmtRes StmtErr N 1
+RT
+END
+ARM StmtListOk
+B body_s
+B r3
+DO
+PT "Done"
+LV r3
+CL expect_word N 2
+LT rdone
+LV rdone
+CK
+ARM RestErr
+B em4
+DO
+LV em4
+MC StmtRes StmtErr N 1
+RT
+END
+ARM RestOk
+B r4
+DO
+LV r4
+CL expect_dot N 1
+LT rd2
+LV rd2
+CK
+ARM RestErr
+B em5
+DO
+LV em5
+MC StmtRes StmtErr N 1
+RT
+END
+ARM RestOk
+B r5
+DO
+LV cond_e
+LV body_s
+MC Stmt SWhile N 2
+LV r5
+MC StmtRes StmtOk N 2
+RT
+END
+END
+END
+END
+END
+END
+END
+END
+END
+END
+ELSE
+END
+LV w
+PT "Check"
+BO EQ
+IF
+LV rest
+CL parse_expr N 1
+LT sr
+LV sr
+CK
+ARM ExprErr
+B em
+DO
+LV em
+MC StmtRes StmtErr N 1
+RT
+END
+ARM ExprOk
+B scrut_e
+B r1
+DO
+LV r1
+CL expect_dot N 1
+LT rd1
+LV rd1
+CK
+ARM RestErr
+B em2
+DO
+LV em2
+MC StmtRes StmtErr N 1
+RT
+END
+ARM RestOk
+B r2
+DO
+LV r2
+CL parse_check_arms N 1
+LT ar
+LV ar
+CK
+ARM ArmListErr
+B em3
+DO
+LV em3
+MC StmtRes StmtErr N 1
+RT
+END
+ARM ArmListOk
+B arms
+B r3
+DO
+PT "Done"
+LV r3
+CL expect_word N 2
+LT rdone
+LV rdone
+CK
+ARM RestErr
+B em4
+DO
+LV em4
+MC StmtRes StmtErr N 1
+RT
+END
+ARM RestOk
+B r4
+DO
+LV r4
+CL expect_dot N 1
+LT rd2
+LV rd2
+CK
+ARM RestErr
+B em5
+DO
+LV em5
+MC StmtRes StmtErr N 1
+RT
+END
+ARM RestOk
+B r5
+DO
+LV scrut_e
+LV arms
+MC Stmt SCheck N 2
+LV r5
+MC StmtRes StmtOk N 2
+RT
+END
+END
+END
+END
+END
+END
+END
+END
+END
+END
+ELSE
+END
+PT "unexpected token at start of statement: "
+LV w
+BO JON
+MC StmtRes StmtErr N 1
+RT
+END
+FN parse_field_decls
+P toks
+DO
+PL
+LT acc
+LV toks
+LT cur
+PB T
+LT keep
+WH
+LV keep
+DO
+LV cur
+CL expect_ident N 1
+LT idr
+LV idr
+CK
+ARM IdentErr
+B em
+DO
+LV em
+MC FieldDeclListRes FieldDeclListErr N 1
+RT
+END
+ARM IdentOk
+B fname
+B r1
+DO
+PT "as"
+LV r1
+CL expect_word N 2
+LT ras
+LV ras
+CK
+ARM RestErr
+B em2
+DO
+LV em2
+MC FieldDeclListRes FieldDeclListErr N 1
+RT
+END
+ARM RestOk
+B r2
+DO
+LV r2
+CL parse_type N 1
+LT tr
+LV tr
+CK
+ARM TypeErr
+B em3
+DO
+LV em3
+MC FieldDeclListRes FieldDeclListErr N 1
+RT
+END
+ARM TypeOk
+B fty
+B r3
+DO
+LV fname
+LV fty
+MR FieldDecl
+F name
+F ty
+END
+LT fd
+LV acc
+LV fd
+BO LPP
+ST acc
+LV r3
+UO LEM
+IF
+LV r3
+ST cur
+PB F
+ST keep
+ELSE
+LV r3
+UO LHD
+LT nxt
+LV nxt
+CK
+ARM TComma
+DO
+LV r3
+UO LTL
+LT r4
+LV r4
+UO LEM
+IF
+PT "unexpected end after ',' in field list"
+MC FieldDeclListRes FieldDeclListErr N 1
+RT
+ELSE
+END
+LV r4
+UO LHD
+LT nxt2
+LV nxt2
+CK
+ARM TWord
+B w2
+DO
+LV w2
+PT "or"
+BO EQ
+IF
+LV r3
+ST cur
+PB F
+ST keep
+ELSE
+LV w2
+PT "and"
+BO EQ
+IF
+LV r4
+UO LTL
+ST cur
+ELSE
+LV r4
+ST cur
+END
+END
+END
+ARM TCount
+B v2
+DO
+PT "expected field name after ','"
+MC FieldDeclListRes FieldDeclListErr N 1
+RT
+END
+ARM TText
+B s2
+DO
+PT "expected field name after ','"
+MC FieldDeclListRes FieldDeclListErr N 1
+RT
+END
+ARM TDot
+DO
+PT "expected field name after ','"
+MC FieldDeclListRes FieldDeclListErr N 1
+RT
+END
+ARM TComma
+DO
+PT "expected field name after ','"
+MC FieldDeclListRes FieldDeclListErr N 1
+RT
+END
+ARM TLParen
+DO
+PT "expected field name after ','"
+MC FieldDeclListRes FieldDeclListErr N 1
+RT
+END
+ARM TRParen
+DO
+PT "expected field name after ','"
+MC FieldDeclListRes FieldDeclListErr N 1
+RT
+END
+ARM TAposS
+DO
+PT "expected field name after ','"
+MC FieldDeclListRes FieldDeclListErr N 1
+RT
+END
+END
+END
+ARM TWord
+B s
+DO
+LV s
+PT "and"
+BO EQ
+IF
+LV r3
+UO LTL
+ST cur
+ELSE
+LV r3
+ST cur
+PB F
+ST keep
+END
+END
+ARM TCount
+B v
+DO
+LV r3
+ST cur
+PB F
+ST keep
+END
+ARM TText
+B s
+DO
+LV r3
+ST cur
+PB F
+ST keep
+END
+ARM TDot
+DO
+LV r3
+ST cur
+PB F
+ST keep
+END
+ARM TLParen
+DO
+LV r3
+ST cur
+PB F
+ST keep
+END
+ARM TRParen
+DO
+LV r3
+ST cur
+PB F
+ST keep
+END
+ARM TAposS
+DO
+LV r3
+ST cur
+PB F
+ST keep
+END
+END
+END
+END
+END
+END
+END
+END
+END
+END
+LV acc
+UO LRV
+LV cur
+MC FieldDeclListRes FieldDeclListOk N 2
+RT
+END
+FN parse_variants
+P toks
+DO
+PL
+LT acc
+LV toks
+LT cur
+PB T
+LT keep
+WH
+LV keep
+DO
+LV cur
+CL expect_ident N 1
+LT vr
+LV vr
+CK
+ARM IdentErr
+B em
+DO
+LV em
+MC VariantListRes VariantListErr N 1
+RT
+END
+ARM IdentOk
+B vname
+B r1
+DO
+PL
+LT payload
+LV r1
+LT after_v
+LV r1
+CL peek_word N 1
+LT nw
+LV nw
+PT "with"
+BO EQ
+IF
+LV r1
+UO LTL
+CL parse_field_decls N 1
+LT plr
+LV plr
+CK
+ARM FieldDeclListErr
+B em2
+DO
+LV em2
+MC VariantListRes VariantListErr N 1
+RT
+END
+ARM FieldDeclListOk
+B pds
+B r2
+DO
+LV pds
+ST payload
+LV r2
+ST after_v
+END
+END
+ELSE
+END
+LV vname
+LV payload
+MR VariantDef
+F name
+F payload
+END
+LT vdef
+LV acc
+LV vdef
+BO LPP
+ST acc
+LV after_v
+UO LEM
+IF
+LV after_v
+ST cur
+PB F
+ST keep
+ELSE
+LV after_v
+UO LHD
+LT nxt
+LV nxt
+CK
+ARM TComma
+DO
+LV after_v
+UO LTL
+LT r3
+LV r3
+UO LEM
+IF
+PT "unexpected end after ',' in choice"
+MC VariantListRes VariantListErr N 1
+RT
+ELSE
+END
+LV r3
+UO LHD
+LT nxt2
+LV nxt2
+CK
+ARM TWord
+B w2
+DO
+LV w2
+PT "or"
+BO EQ
+IF
+LV r3
+UO LTL
+ST cur
+ELSE
+LV r3
+ST cur
+END
+END
+ARM TCount
+B v2
+DO
+PT "expected variant after ','"
+MC VariantListRes VariantListErr N 1
+RT
+END
+ARM TText
+B s2
+DO
+PT "expected variant after ','"
+MC VariantListRes VariantListErr N 1
+RT
+END
+ARM TDot
+DO
+PT "expected variant after ','"
+MC VariantListRes VariantListErr N 1
+RT
+END
+ARM TComma
+DO
+PT "expected variant after ','"
+MC VariantListRes VariantListErr N 1
+RT
+END
+ARM TLParen
+DO
+PT "expected variant after ','"
+MC VariantListRes VariantListErr N 1
+RT
+END
+ARM TRParen
+DO
+PT "expected variant after ','"
+MC VariantListRes VariantListErr N 1
+RT
+END
+ARM TAposS
+DO
+PT "expected variant after ','"
+MC VariantListRes VariantListErr N 1
+RT
+END
+END
+END
+ARM TWord
+B s
+DO
+LV s
+PT "or"
+BO EQ
+IF
+LV after_v
+UO LTL
+ST cur
+ELSE
+LV after_v
+ST cur
+PB F
+ST keep
+END
+END
+ARM TCount
+B v
+DO
+LV after_v
+ST cur
+PB F
+ST keep
+END
+ARM TText
+B s
+DO
+LV after_v
+ST cur
+PB F
+ST keep
+END
+ARM TDot
+DO
+LV after_v
+ST cur
+PB F
+ST keep
+END
+ARM TLParen
+DO
+LV after_v
+ST cur
+PB F
+ST keep
+END
+ARM TRParen
+DO
+LV after_v
+ST cur
+PB F
+ST keep
+END
+ARM TAposS
+DO
+LV after_v
+ST cur
+PB F
+ST keep
+END
+END
+END
+END
+END
+END
+LV acc
+UO LRV
+LV cur
+MC VariantListRes VariantListOk N 2
+RT
+END
+FN parse_program
+P toks
+DO
+PL
+LT recs
+PL
+LT chs
+PL
+LT fns
+LV toks
+LT cur
+WH
+LV cur
+UO LEM
+UO NOT
+DO
+LV cur
+CL peek_word N 1
+LT w
+LV w
+PT "A"
+BO EQ
+LV w
+PT "An"
+BO EQ
+BO OR
+IF
+LV cur
+UO LTL
+CL expect_ident N 1
+LT nr
+LV nr
+CK
+ARM IdentErr
+B em
+DO
+LV em
+MC ProgRes ProgErr N 1
+RT
+END
+ARM IdentOk
+B tname
+B r1
+DO
+LV r1
+CL peek_word N 1
+LT kw
+LV kw
+PT "has"
+BO EQ
+IF
+LV r1
+UO LTL
+CL parse_field_decls N 1
+LT fdr
+LV fdr
+CK
+ARM FieldDeclListErr
+B em2
+DO
+LV em2
+MC ProgRes ProgErr N 1
+RT
+END
+ARM FieldDeclListOk
+B fds
+B r2
+DO
+LV r2
+CL expect_dot N 1
+LT rd
+LV rd
+CK
+ARM RestErr
+B em3
+DO
+LV em3
+MC ProgRes ProgErr N 1
+RT
+END
+ARM RestOk
+B r3
+DO
+LV tname
+LV fds
+MR RecordDef
+F name
+F fields
+END
+LT rdef
+LV recs
+LV rdef
+BO LPP
+ST recs
+LV r3
+ST cur
+END
+END
+END
+END
+ELSE
+LV kw
+PT "can"
+BO EQ
+IF
+PT "be"
+LV r1
+UO LTL
+CL expect_word N 2
+LT rbe
+LV rbe
+CK
+ARM RestErr
+B em4
+DO
+LV em4
+MC ProgRes ProgErr N 1
+RT
+END
+ARM RestOk
+B r2
+DO
+LV r2
+CL parse_variants N 1
+LT vsr
+LV vsr
+CK
+ARM VariantListErr
+B em5
+DO
+LV em5
+MC ProgRes ProgErr N 1
+RT
+END
+ARM VariantListOk
+B vs
+B r3
+DO
+LV r3
+CL expect_dot N 1
+LT rd
+LV rd
+CK
+ARM RestErr
+B em6
+DO
+LV em6
+MC ProgRes ProgErr N 1
+RT
+END
+ARM RestOk
+B r4
+DO
+LV tname
+LV vs
+MR ChoiceDef
+F name
+F variants
+END
+LT cdef
+LV chs
+LV cdef
+BO LPP
+ST chs
+LV r4
+ST cur
+END
+END
+END
+END
+END
+END
+ELSE
+PT "expected 'has' or 'can be' after A "
+LV tname
+BO JON
+MC ProgRes ProgErr N 1
+RT
+END
+END
+END
+END
+ELSE
+LV w
+PT "To"
+BO EQ
+IF
+LV cur
+UO LTL
+CL expect_ident N 1
+LT fnr
+LV fnr
+CK
+ARM IdentErr
+B em
+DO
+LV em
+MC ProgRes ProgErr N 1
+RT
+END
+ARM IdentOk
+B fname
+B r1
+DO
+PL
+LT params
+LV r1
+LT after_p
+LV r1
+CL peek_word N 1
+LT nw
+LV nw
+PT "with"
+BO EQ
+IF
+LV r1
+UO LTL
+CL parse_field_decls N 1
+LT pr
+LV pr
+CK
+ARM FieldDeclListErr
+B em2
+DO
+LV em2
+MC ProgRes ProgErr N 1
+RT
+END
+ARM FieldDeclListOk
+B pds
+B r2
+DO
+LV pds
+ST params
+LV r2
+ST after_p
+END
+END
+ELSE
+END
+PT "returning"
+LV after_p
+CL expect_word N 2
+LT rret
+LV rret
+CK
+ARM RestErr
+B em3
+DO
+LV em3
+MC ProgRes ProgErr N 1
+RT
+END
+ARM RestOk
+B r3
+DO
+LV r3
+CL parse_type N 1
+LT rtr
+LV rtr
+CK
+ARM TypeErr
+B em4
+DO
+LV em4
+MC ProgRes ProgErr N 1
+RT
+END
+ARM TypeOk
+B rty
+B r4
+DO
+LV r4
+CL expect_dot N 1
+LT rd1
+LV rd1
+CK
+ARM RestErr
+B em5
+DO
+LV em5
+MC ProgRes ProgErr N 1
+RT
+END
+ARM RestOk
+B r5
+DO
+LV r5
+CL parse_stmts N 1
+LT br
+LV br
+CK
+ARM StmtListErr
+B em6
+DO
+LV em6
+MC ProgRes ProgErr N 1
+RT
+END
+ARM StmtListOk
+B body_s
+B r6
+DO
+PT "Done"
+LV r6
+CL expect_word N 2
+LT rdone
+LV rdone
+CK
+ARM RestErr
+B em7
+DO
+LV em7
+MC ProgRes ProgErr N 1
+RT
+END
+ARM RestOk
+B r7
+DO
+LV r7
+CL expect_dot N 1
+LT rd2
+LV rd2
+CK
+ARM RestErr
+B em8
+DO
+LV em8
+MC ProgRes ProgErr N 1
+RT
+END
+ARM RestOk
+B r8
+DO
+LV fname
+LV params
+LV rty
+LV body_s
+MR FnDef
+F name
+F params
+F ret_ty
+F body
+END
+LT fdef
+LV fns
+LV fdef
+BO LPP
+ST fns
+LV r8
+ST cur
+END
+END
+END
+END
+END
+END
+END
+END
+END
+END
+END
+END
+END
+END
+ELSE
+PT "expected top-level A or To, got "
+LV w
+BO JON
+MC ProgRes ProgErr N 1
+RT
+END
+END
+END
+LV recs
+UO LRV
+LV chs
+UO LRV
+LV fns
+UO LRV
+MR Prog
+F records
+F choices
+F functions
+END
+LT out_prog
+LV out_prog
+MC ProgRes ProgOk N 1
+RT
+END
+FN str_in_list
+P target
+P xs
+DO
+LV xs
+LT cur
+WH
+LV cur
+UO LEM
+UO NOT
+DO
+LV cur
+UO LHD
+LV target
+BO EQ
+IF
+PB T
+RT
+ELSE
+END
+LV cur
+UO LTL
+ST cur
+END
+PB F
+RT
+END
+FN check_unique_strs
+P kind
+P xs
+DO
+PL
+LT seen
+LV xs
+LT cur
+WH
+LV cur
+UO LEM
+UO NOT
+DO
+LV cur
+UO LHD
+LT hd
+LV hd
+LV seen
+CL str_in_list N 2
+IF
+PT "duplicate "
+LV kind
+PT " name: "
+LV hd
+BO JON
+BO JON
+BO JON
+MC UnitRes UnitErr N 1
+RT
+ELSE
+END
+LV seen
+LV hd
+BO LPP
+ST seen
+LV cur
+UO LTL
+ST cur
+END
+MC UnitRes UnitOk EMPTY
+RT
+END
+FN check_disjoint_strs
+P xs
+P ys
+DO
+LV xs
+LT cur
+WH
+LV cur
+UO LEM
+UO NOT
+DO
+LV cur
+UO LHD
+LT hd
+LV hd
+LV ys
+CL str_in_list N 2
+IF
+PT "type name declared as both Record and Choice: "
+LV hd
+BO JON
+MC UnitRes UnitErr N 1
+RT
+ELSE
+END
+LV cur
+UO LTL
+ST cur
+END
+MC UnitRes UnitOk EMPTY
+RT
+END
+FN lookup_record
+P recs
+P rname
+DO
+LV recs
+LT cur
+WH
+LV cur
+UO LEM
+UO NOT
+DO
+LV cur
+UO LHD
+LT r
+LV r
+GF name
+LV rname
+BO EQ
+IF
+LV r
+MC OptRecord SomeRecord N 1
+RT
+ELSE
+END
+LV cur
+UO LTL
+ST cur
+END
+MC OptRecord NoRecord EMPTY
+RT
+END
+FN lookup_choice
+P chs
+P cname
+DO
+LV chs
+LT cur
+WH
+LV cur
+UO LEM
+UO NOT
+DO
+LV cur
+UO LHD
+LT c
+LV c
+GF name
+LV cname
+BO EQ
+IF
+LV c
+MC OptChoice SomeChoice N 1
+RT
+ELSE
+END
+LV cur
+UO LTL
+ST cur
+END
+MC OptChoice NoChoice EMPTY
+RT
+END
+FN lookup_variant
+P vars
+P vname
+DO
+LV vars
+LT cur
+WH
+LV cur
+UO LEM
+UO NOT
+DO
+LV cur
+UO LHD
+LT v
+LV v
+GF name
+LV vname
+BO EQ
+IF
+LV v
+MC OptVariant SomeVariant N 1
+RT
+ELSE
+END
+LV cur
+UO LTL
+ST cur
+END
+MC OptVariant NoVariant EMPTY
+RT
+END
+FN lookup_fn
+P fns
+P fname
+DO
+LV fns
+LT cur
+WH
+LV cur
+UO LEM
+UO NOT
+DO
+LV cur
+UO LHD
+LT f
+LV f
+GF name
+LV fname
+BO EQ
+IF
+LV f
+MC OptFn SomeFn N 1
+RT
+ELSE
+END
+LV cur
+UO LTL
+ST cur
+END
+MC OptFn NoFn EMPTY
+RT
+END
+FN lookup_field_decl
+P fds
+P fname
+DO
+LV fds
+LT cur
+WH
+LV cur
+UO LEM
+UO NOT
+DO
+LV cur
+UO LHD
+LT fd
+LV fd
+GF name
+LV fname
+BO EQ
+IF
+LV fd
+GF ty
+MC OptType SomeType N 1
+RT
+ELSE
+END
+LV cur
+UO LTL
+ST cur
+END
+MC OptType NoType EMPTY
+RT
+END
+FN lookup_env
+P env
+P vname
+DO
+LV env
+LT cur
+WH
+LV cur
+UO LEM
+UO NOT
+DO
+LV cur
+UO LHD
+LT ent
+LV ent
+GF name
+LV vname
+BO EQ
+IF
+LV ent
+GF ty
+MC OptType SomeType N 1
+RT
+ELSE
+END
+LV cur
+UO LTL
+ST cur
+END
+MC OptType NoType EMPTY
+RT
+END
+FN ftype_eq
+P t1
+P t2
+DO
+LV t1
+LV t2
+BO EQ
+RT
+END
+FN resolve_type
+P recs
+P chs
+P t
+DO
+LV t
+CK
+ARM TyCount
+DO
+MC FType TyCount EMPTY
+MC TyRes TyOk N 1
+RT
+END
+ARM TyPart
+DO
+MC FType TyPart EMPTY
+MC TyRes TyOk N 1
+RT
+END
+ARM TyRatio
+DO
+MC FType TyRatio EMPTY
+MC TyRes TyOk N 1
+RT
+END
+ARM TyScalar
+DO
+MC FType TyScalar EMPTY
+MC TyRes TyOk N 1
+RT
+END
+ARM TyBool
+DO
+MC FType TyBool EMPTY
+MC TyRes TyOk N 1
+RT
+END
+ARM TyText
+DO
+MC FType TyText EMPTY
+MC TyRes TyOk N 1
+RT
+END
+ARM TyList
+B inner
+DO
+LV recs
+LV chs
+LV inner
+CL resolve_type N 3
+LT ri
+LV ri
+CK
+ARM TyErr
+B em
+DO
+LV em
+MC TyRes TyErr N 1
+RT
+END
+ARM TyOk
+B inner2
+DO
+LV inner2
+MC FType TyList N 1
+MC TyRes TyOk N 1
+RT
+END
+END
+END
+ARM TyRecord
+B rname
+DO
+LV recs
+LV rname
+CL lookup_record N 2
+LT lr
+LV lr
+CK
+ARM SomeRecord
+B r
+DO
+LV rname
+MC FType TyRecord N 1
+MC TyRes TyOk N 1
+RT
+END
+ARM NoRecord
+DO
+LV chs
+LV rname
+CL lookup_choice N 2
+LT lc
+LV lc
+CK
+ARM SomeChoice
+B c
+DO
+LV rname
+MC FType TyChoice N 1
+MC TyRes TyOk N 1
+RT
+END
+ARM NoChoice
+DO
+PT "unknown type name: "
+LV rname
+BO JON
+MC TyRes TyErr N 1
+RT
+END
+END
+END
+END
+END
+ARM TyChoice
+B cname
+DO
+LV chs
+LV cname
+CL lookup_choice N 2
+LT lc2
+LV lc2
+CK
+ARM SomeChoice
+B c
+DO
+LV cname
+MC FType TyChoice N 1
+MC TyRes TyOk N 1
+RT
+END
+ARM NoChoice
+DO
+PT "unknown choice type: "
+LV cname
+BO JON
+MC TyRes TyErr N 1
+RT
+END
+END
+END
+END
+END
+FN resolve_field_decls
+P recs
+P chs
+P fds
+DO
+PL
+LT acc
+LV fds
+LT cur
+WH
+LV cur
+UO LEM
+UO NOT
+DO
+LV cur
+UO LHD
+LT fd
+LV recs
+LV chs
+LV fd
+GF ty
+CL resolve_type N 3
+LT rt
+LV rt
+CK
+ARM TyErr
+B em
+DO
+LV em
+MC FieldDeclsRes FieldDeclsErr N 1
+RT
+END
+ARM TyOk
+B ty2
+DO
+LV fd
+GF name
+LV ty2
+MR FieldDecl
+F name
+F ty
+END
+LT fd2
+LV acc
+LV fd2
+BO LPP
+ST acc
+LV cur
+UO LTL
+ST cur
+END
+END
+END
+LV acc
+UO LRV
+MC FieldDeclsRes FieldDeclsOk N 1
+RT
+END
+FN decl_names
+P fds
+DO
+PL
+LT acc
+LV fds
+LT cur
+WH
+LV cur
+UO LEM
+UO NOT
+DO
+LV acc
+LV cur
+UO LHD
+GF name
+BO LPP
+ST acc
+LV cur
+UO LTL
+ST cur
+END
+LV acc
+UO LRV
+RT
+END
+FN resolve_records
+P recs
+P chs
+DO
+PL
+LT acc
+LV recs
+LT cur
+WH
+LV cur
+UO LEM
+UO NOT
+DO
+LV cur
+UO LHD
+LT r
+PT "field"
+LV r
+GF fields
+CL decl_names N 1
+CL check_unique_strs N 2
+LT uq
+LV uq
+CK
+ARM UnitErr
+B em
+DO
+LV em
+MC RecsRes RecsErr N 1
+RT
+END
+ARM UnitOk
+DO
+LV recs
+LV chs
+LV r
+GF fields
+CL resolve_field_decls N 3
+LT fdr
+LV fdr
+CK
+ARM FieldDeclsErr
+B em2
+DO
+LV em2
+MC RecsRes RecsErr N 1
+RT
+END
+ARM FieldDeclsOk
+B fs2
+DO
+LV r
+GF name
+LV fs2
+MR RecordDef
+F name
+F fields
+END
+LT r2
+LV acc
+LV r2
+BO LPP
+ST acc
+LV cur
+UO LTL
+ST cur
+END
+END
+END
+END
+END
+LV acc
+UO LRV
+MC RecsRes RecsOk N 1
+RT
+END
+FN resolve_variants
+P recs
+P chs
+P vs
+DO
+PL
+LT acc
+LV vs
+LT cur
+WH
+LV cur
+UO LEM
+UO NOT
+DO
+LV cur
+UO LHD
+LT v
+PT "payload field"
+LV v
+GF payload
+CL decl_names N 1
+CL check_unique_strs N 2
+LT uq
+LV uq
+CK
+ARM UnitErr
+B em
+DO
+LV em
+MC VarsRes VarsErr N 1
+RT
+END
+ARM UnitOk
+DO
+LV recs
+LV chs
+LV v
+GF payload
+CL resolve_field_decls N 3
+LT plr
+LV plr
+CK
+ARM FieldDeclsErr
+B em2
+DO
+LV em2
+MC VarsRes VarsErr N 1
+RT
+END
+ARM FieldDeclsOk
+B ps2
+DO
+LV v
+GF name
+LV ps2
+MR VariantDef
+F name
+F payload
+END
+LT v2
+LV acc
+LV v2
+BO LPP
+ST acc
+LV cur
+UO LTL
+ST cur
+END
+END
+END
+END
+END
+LV acc
+UO LRV
+MC VarsRes VarsOk N 1
+RT
+END
+FN variant_names
+P vs
+DO
+PL
+LT acc
+LV vs
+LT cur
+WH
+LV cur
+UO LEM
+UO NOT
+DO
+LV acc
+LV cur
+UO LHD
+GF name
+BO LPP
+ST acc
+LV cur
+UO LTL
+ST cur
+END
+LV acc
+UO LRV
+RT
+END
+FN resolve_choices
+P recs
+P chs
+DO
+PL
+LT acc
+LV chs
+LT cur
+WH
+LV cur
+UO LEM
+UO NOT
+DO
+LV cur
+UO LHD
+LT c
+PT "variant"
+LV c
+GF variants
+CL variant_names N 1
+CL check_unique_strs N 2
+LT uq
+LV uq
+CK
+ARM UnitErr
+B em
+DO
+LV em
+MC ChoicesRes ChoicesErr N 1
+RT
+END
+ARM UnitOk
+DO
+LV recs
+LV chs
+LV c
+GF variants
+CL resolve_variants N 3
+LT vr
+LV vr
+CK
+ARM VarsErr
+B em2
+DO
+LV em2
+MC ChoicesRes ChoicesErr N 1
+RT
+END
+ARM VarsOk
+B vs2
+DO
+LV c
+GF name
+LV vs2
+MR ChoiceDef
+F name
+F variants
+END
+LT c2
+LV acc
+LV c2
+BO LPP
+ST acc
+LV cur
+UO LTL
+ST cur
+END
+END
+END
+END
+END
+LV acc
+UO LRV
+MC ChoicesRes ChoicesOk N 1
+RT
+END
+FN norm_expr_list
+P recs
+P chs
+P es
+DO
+PL
+LT acc
+LV es
+LT cur
+WH
+LV cur
+UO LEM
+UO NOT
+DO
+LV recs
+LV chs
+LV cur
+UO LHD
+CL norm_expr N 3
+LT er
+LV er
+CK
+ARM NormExprErr
+B em
+DO
+LV em
+MC NormExprListRes NormExprListErr N 1
+RT
+END
+ARM NormExprOk
+B e2
+DO
+LV acc
+LV e2
+BO LPP
+ST acc
+LV cur
+UO LTL
+ST cur
+END
+END
+END
+LV acc
+UO LRV
+MC NormExprListRes NormExprListOk N 1
+RT
+END
+FN norm_field_exprs
+P recs
+P chs
+P fes
+DO
+PL
+LT acc
+LV fes
+LT cur
+WH
+LV cur
+UO LEM
+UO NOT
+DO
+LV cur
+UO LHD
+LT fe
+LV recs
+LV chs
+LV fe
+GF val
+CL norm_expr N 3
+LT er
+LV er
+CK
+ARM NormExprErr
+B em
+DO
+LV em
+MC NormFieldExprsRes NormFieldExprsErr N 1
+RT
+END
+ARM NormExprOk
+B e2
+DO
+LV fe
+GF name
+LV e2
+MR FieldExpr
+F name
+F val
+END
+LT fe2
+LV acc
+LV fe2
+BO LPP
+ST acc
+LV cur
+UO LTL
+ST cur
+END
+END
+END
+LV acc
+UO LRV
+MC NormFieldExprsRes NormFieldExprsOk N 1
+RT
+END
+FN norm_expr
+P recs
+P chs
+P e
+DO
+LV e
+CK
+ARM ECount
+B c
+DO
+LV e
+MC NormExprRes NormExprOk N 1
+RT
+END
+ARM EPart
+B p
+DO
+LV e
+MC NormExprRes NormExprOk N 1
+RT
+END
+ARM ERatio
+B r
+DO
+LV e
+MC NormExprRes NormExprOk N 1
+RT
+END
+ARM EEmptyOne
+DO
+LV e
+MC NormExprRes NormExprOk N 1
+RT
+END
+ARM EBool
+B b
+DO
+LV e
+MC NormExprRes NormExprOk N 1
+RT
+END
+ARM EText
+B s
+DO
+LV e
+MC NormExprRes NormExprOk N 1
+RT
+END
+ARM EEmptyList
+B ety
+DO
+LV recs
+LV chs
+LV ety
+CL resolve_type N 3
+LT tr
+LV tr
+CK
+ARM TyErr
+B em
+DO
+LV em
+MC NormExprRes NormExprErr N 1
+RT
+END
+ARM TyOk
+B ety2
+DO
+LV ety2
+MC Expr EEmptyList N 1
+MC NormExprRes NormExprOk N 1
+RT
+END
+END
+END
+ARM EVar
+B v
+DO
+LV e
+MC NormExprRes NormExprOk N 1
+RT
+END
+ARM EUn
+B op
+B arg
+DO
+LV recs
+LV chs
+LV arg
+CL norm_expr N 3
+LT ar
+LV ar
+CK
+ARM NormExprErr
+B em
+DO
+LV em
+MC NormExprRes NormExprErr N 1
+RT
+END
+ARM NormExprOk
+B arg2
+DO
+LV op
+LV arg2
+MC Expr EUn N 2
+MC NormExprRes NormExprOk N 1
+RT
+END
+END
+END
+ARM EBin
+B op
+B l
+B r
+DO
+LV recs
+LV chs
+LV l
+CL norm_expr N 3
+LT lr
+LV lr
+CK
+ARM NormExprErr
+B em
+DO
+LV em
+MC NormExprRes NormExprErr N 1
+RT
+END
+ARM NormExprOk
+B l2
+DO
+LV recs
+LV chs
+LV r
+CL norm_expr N 3
+LT rr
+LV rr
+CK
+ARM NormExprErr
+B em2
+DO
+LV em2
+MC NormExprRes NormExprErr N 1
+RT
+END
+ARM NormExprOk
+B r2
+DO
+LV op
+LV l2
+LV r2
+MC Expr EBin N 3
+MC NormExprRes NormExprOk N 1
+RT
+END
+END
+END
+END
+END
+ARM EListSet
+B xs
+B pos
+B val
+DO
+LV recs
+LV chs
+LV xs
+CL norm_expr N 3
+LT r1
+LV r1
+CK
+ARM NormExprErr
+B em
+DO
+LV em
+MC NormExprRes NormExprErr N 1
+RT
+END
+ARM NormExprOk
+B xs2
+DO
+LV recs
+LV chs
+LV pos
+CL norm_expr N 3
+LT r2
+LV r2
+CK
+ARM NormExprErr
+B em2
+DO
+LV em2
+MC NormExprRes NormExprErr N 1
+RT
+END
+ARM NormExprOk
+B pos2
+DO
+LV recs
+LV chs
+LV val
+CL norm_expr N 3
+LT r3
+LV r3
+CK
+ARM NormExprErr
+B em3
+DO
+LV em3
+MC NormExprRes NormExprErr N 1
+RT
+END
+ARM NormExprOk
+B val2
+DO
+LV xs2
+LV pos2
+LV val2
+MC Expr EListSet N 3
+MC NormExprRes NormExprOk N 1
+RT
+END
+END
+END
+END
+END
+END
+END
+ARM ETextSlice
+B txt
+B st
+B ln
+DO
+LV recs
+LV chs
+LV txt
+CL norm_expr N 3
+LT r1
+LV r1
+CK
+ARM NormExprErr
+B em
+DO
+LV em
+MC NormExprRes NormExprErr N 1
+RT
+END
+ARM NormExprOk
+B txt2
+DO
+LV recs
+LV chs
+LV st
+CL norm_expr N 3
+LT r2
+LV r2
+CK
+ARM NormExprErr
+B em2
+DO
+LV em2
+MC NormExprRes NormExprErr N 1
+RT
+END
+ARM NormExprOk
+B st2
+DO
+LV recs
+LV chs
+LV ln
+CL norm_expr N 3
+LT r3
+LV r3
+CK
+ARM NormExprErr
+B em3
+DO
+LV em3
+MC NormExprRes NormExprErr N 1
+RT
+END
+ARM NormExprOk
+B ln2
+DO
+LV txt2
+LV st2
+LV ln2
+MC Expr ETextSlice N 3
+MC NormExprRes NormExprOk N 1
+RT
+END
+END
+END
+END
+END
+END
+END
+ARM ERecord
+B rname
+B fes
+DO
+LV recs
+LV chs
+LV fes
+CL norm_field_exprs N 3
+LT fr
+LV fr
+CK
+ARM NormFieldExprsErr
+B em
+DO
+LV em
+MC NormExprRes NormExprErr N 1
+RT
+END
+ARM NormFieldExprsOk
+B fes2
+DO
+LV rname
+LV fes2
+MC Expr ERecord N 2
+MC NormExprRes NormExprOk N 1
+RT
+END
+END
+END
+ARM EField
+B target
+B fname
+DO
+LV recs
+LV chs
+LV target
+CL norm_expr N 3
+LT tr
+LV tr
+CK
+ARM NormExprErr
+B em
+DO
+LV em
+MC NormExprRes NormExprErr N 1
+RT
+END
+ARM NormExprOk
+B t2
+DO
+LV t2
+LV fname
+MC Expr EField N 2
+MC NormExprRes NormExprOk N 1
+RT
+END
+END
+END
+ARM EChoice
+B cname
+B vname
+B args
+DO
+LV recs
+LV chs
+LV args
+CL norm_expr_list N 3
+LT ar
+LV ar
+CK
+ARM NormExprListErr
+B em
+DO
+LV em
+MC NormExprRes NormExprErr N 1
+RT
+END
+ARM NormExprListOk
+B args2
+DO
+LV cname
+LV vname
+LV args2
+MC Expr EChoice N 3
+MC NormExprRes NormExprOk N 1
+RT
+END
+END
+END
+ARM ECall
+B fname
+B args
+DO
+LV recs
+LV chs
+LV args
+CL norm_expr_list N 3
+LT ar
+LV ar
+CK
+ARM NormExprListErr
+B em
+DO
+LV em
+MC NormExprRes NormExprErr N 1
+RT
+END
+ARM NormExprListOk
+B args2
+DO
+LV fname
+LV args2
+MC Expr ECall N 2
+MC NormExprRes NormExprOk N 1
+RT
+END
+END
+END
+ARM EReadLine
+DO
+LV e
+MC NormExprRes NormExprOk N 1
+RT
+END
+ARM EReadSource
+DO
+LV e
+MC NormExprRes NormExprOk N 1
+RT
+END
+END
+END
+FN norm_stmts
+P recs
+P chs
+P ss
+DO
+PL
+LT acc
+LV ss
+LT cur
+WH
+LV cur
+UO LEM
+UO NOT
+DO
+LV recs
+LV chs
+LV cur
+UO LHD
+CL norm_stmt N 3
+LT sr
+LV sr
+CK
+ARM NormStmtErr
+B em
+DO
+LV em
+MC NormStmtsRes NormStmtsErr N 1
+RT
+END
+ARM NormStmtOk
+B s2
+DO
+LV acc
+LV s2
+BO LPP
+ST acc
+LV cur
+UO LTL
+ST cur
+END
+END
+END
+LV acc
+UO LRV
+MC NormStmtsRes NormStmtsOk N 1
+RT
+END
+FN norm_arms
+P recs
+P chs
+P arms
+DO
+PL
+LT acc
+LV arms
+LT cur
+WH
+LV cur
+UO LEM
+UO NOT
+DO
+LV cur
+UO LHD
+LT arm
+LV recs
+LV chs
+LV arm
+GF body
+CL norm_stmts N 3
+LT br
+LV br
+CK
+ARM NormStmtsErr
+B em
+DO
+LV em
+MC NormArmsRes NormArmsErr N 1
+RT
+END
+ARM NormStmtsOk
+B b2
+DO
+LV arm
+GF variant
+LV arm
+GF binders
+LV b2
+MR CheckArm
+F variant
+F binders
+F body
+END
+LT arm2
+LV acc
+LV arm2
+BO LPP
+ST acc
+LV cur
+UO LTL
+ST cur
+END
+END
+END
+LV acc
+UO LRV
+MC NormArmsRes NormArmsOk N 1
+RT
+END
+FN norm_stmt
+P recs
+P chs
+P s
+DO
+LV s
+CK
+ARM SLet
+B vname
+B ev
+DO
+LV recs
+LV chs
+LV ev
+CL norm_expr N 3
+LT er
+LV er
+CK
+ARM NormExprErr
+B em
+DO
+LV em
+MC NormStmtRes NormStmtErr N 1
+RT
+END
+ARM NormExprOk
+B e2
+DO
+LV vname
+LV e2
+MC Stmt SLet N 2
+MC NormStmtRes NormStmtOk N 1
+RT
+END
+END
+END
+ARM SSet
+B vname
+B ev
+DO
+LV recs
+LV chs
+LV ev
+CL norm_expr N 3
+LT er
+LV er
+CK
+ARM NormExprErr
+B em
+DO
+LV em
+MC NormStmtRes NormStmtErr N 1
+RT
+END
+ARM NormExprOk
+B e2
+DO
+LV vname
+LV e2
+MC Stmt SSet N 2
+MC NormStmtRes NormStmtOk N 1
+RT
+END
+END
+END
+ARM SSay
+B ev
+DO
+LV recs
+LV chs
+LV ev
+CL norm_expr N 3
+LT er
+LV er
+CK
+ARM NormExprErr
+B em
+DO
+LV em
+MC NormStmtRes NormStmtErr N 1
+RT
+END
+ARM NormExprOk
+B e2
+DO
+LV e2
+MC Stmt SSay N 1
+MC NormStmtRes NormStmtOk N 1
+RT
+END
+END
+END
+ARM SReturn
+B ev
+DO
+LV recs
+LV chs
+LV ev
+CL norm_expr N 3
+LT er
+LV er
+CK
+ARM NormExprErr
+B em
+DO
+LV em
+MC NormStmtRes NormStmtErr N 1
+RT
+END
+ARM NormExprOk
+B e2
+DO
+LV e2
+MC Stmt SReturn N 1
+MC NormStmtRes NormStmtOk N 1
+RT
+END
+END
+END
+ARM SIf
+B cond
+B tb
+B eb
+DO
+LV recs
+LV chs
+LV cond
+CL norm_expr N 3
+LT cr
+LV cr
+CK
+ARM NormExprErr
+B em
+DO
+LV em
+MC NormStmtRes NormStmtErr N 1
+RT
+END
+ARM NormExprOk
+B c2
+DO
+LV recs
+LV chs
+LV tb
+CL norm_stmts N 3
+LT tbr
+LV tbr
+CK
+ARM NormStmtsErr
+B em2
+DO
+LV em2
+MC NormStmtRes NormStmtErr N 1
+RT
+END
+ARM NormStmtsOk
+B tb2
+DO
+LV recs
+LV chs
+LV eb
+CL norm_stmts N 3
+LT ebr
+LV ebr
+CK
+ARM NormStmtsErr
+B em3
+DO
+LV em3
+MC NormStmtRes NormStmtErr N 1
+RT
+END
+ARM NormStmtsOk
+B eb2
+DO
+LV c2
+LV tb2
+LV eb2
+MC Stmt SIf N 3
+MC NormStmtRes NormStmtOk N 1
+RT
+END
+END
+END
+END
+END
+END
+END
+ARM SWhile
+B cond
+B body
+DO
+LV recs
+LV chs
+LV cond
+CL norm_expr N 3
+LT cr
+LV cr
+CK
+ARM NormExprErr
+B em
+DO
+LV em
+MC NormStmtRes NormStmtErr N 1
+RT
+END
+ARM NormExprOk
+B c2
+DO
+LV recs
+LV chs
+LV body
+CL norm_stmts N 3
+LT br
+LV br
+CK
+ARM NormStmtsErr
+B em2
+DO
+LV em2
+MC NormStmtRes NormStmtErr N 1
+RT
+END
+ARM NormStmtsOk
+B b2
+DO
+LV c2
+LV b2
+MC Stmt SWhile N 2
+MC NormStmtRes NormStmtOk N 1
+RT
+END
+END
+END
+END
+END
+ARM SCheck
+B scrut
+B arms
+DO
+LV recs
+LV chs
+LV scrut
+CL norm_expr N 3
+LT sr
+LV sr
+CK
+ARM NormExprErr
+B em
+DO
+LV em
+MC NormStmtRes NormStmtErr N 1
+RT
+END
+ARM NormExprOk
+B s2
+DO
+LV recs
+LV chs
+LV arms
+CL norm_arms N 3
+LT ar
+LV ar
+CK
+ARM NormArmsErr
+B em2
+DO
+LV em2
+MC NormStmtRes NormStmtErr N 1
+RT
+END
+ARM NormArmsOk
+B arms2
+DO
+LV s2
+LV arms2
+MC Stmt SCheck N 2
+MC NormStmtRes NormStmtOk N 1
+RT
+END
+END
+END
+END
+END
+END
+END
+FN norm_fns
+P recs
+P chs
+P fns
+DO
+PL
+LT acc
+LV fns
+LT cur
+WH
+LV cur
+UO LEM
+UO NOT
+DO
+LV cur
+UO LHD
+LT f
+PT "parameter"
+LV f
+GF params
+CL decl_names N 1
+CL check_unique_strs N 2
+LT uq
+LV uq
+CK
+ARM UnitErr
+B em
+DO
+LV em
+MC NormFnsRes NormFnsErr N 1
+RT
+END
+ARM UnitOk
+DO
+LV recs
+LV chs
+LV f
+GF params
+CL resolve_field_decls N 3
+LT pr
+LV pr
+CK
+ARM FieldDeclsErr
+B em2
+DO
+LV em2
+MC NormFnsRes NormFnsErr N 1
+RT
+END
+ARM FieldDeclsOk
+B ps2
+DO
+LV recs
+LV chs
+LV f
+GF ret_ty
+CL resolve_type N 3
+LT rtr
+LV rtr
+CK
+ARM TyErr
+B em3
+DO
+LV em3
+MC NormFnsRes NormFnsErr N 1
+RT
+END
+ARM TyOk
+B rt2
+DO
+LV recs
+LV chs
+LV f
+GF body
+CL norm_stmts N 3
+LT br
+LV br
+CK
+ARM NormStmtsErr
+B em4
+DO
+LV em4
+MC NormFnsRes NormFnsErr N 1
+RT
+END
+ARM NormStmtsOk
+B body2
+DO
+LV f
+GF name
+LV ps2
+LV rt2
+LV body2
+MR FnDef
+F name
+F params
+F ret_ty
+F body
+END
+LT f2
+LV acc
+LV f2
+BO LPP
+ST acc
+LV cur
+UO LTL
+ST cur
+END
+END
+END
+END
+END
+END
+END
+END
+END
+LV acc
+UO LRV
+MC NormFnsRes NormFnsOk N 1
+RT
+END
+FN rec_names
+P recs
+DO
+PL
+LT acc
+LV recs
+LT cur
+WH
+LV cur
+UO LEM
+UO NOT
+DO
+LV acc
+LV cur
+UO LHD
+GF name
+BO LPP
+ST acc
+LV cur
+UO LTL
+ST cur
+END
+LV acc
+UO LRV
+RT
+END
+FN choice_names
+P chs
+DO
+PL
+LT acc
+LV chs
+LT cur
+WH
+LV cur
+UO LEM
+UO NOT
+DO
+LV acc
+LV cur
+UO LHD
+GF name
+BO LPP
+ST acc
+LV cur
+UO LTL
+ST cur
+END
+LV acc
+UO LRV
+RT
+END
+FN fn_names
+P fns
+DO
+PL
+LT acc
+LV fns
+LT cur
+WH
+LV cur
+UO LEM
+UO NOT
+DO
+LV acc
+LV cur
+UO LHD
+GF name
+BO LPP
+ST acc
+LV cur
+UO LTL
+ST cur
+END
+LV acc
+UO LRV
+RT
+END
+FN normalize_program
+P p
+DO
+LV p
+GF records
+CL rec_names N 1
+LT rns
+LV p
+GF choices
+CL choice_names N 1
+LT cns
+LV p
+GF functions
+CL fn_names N 1
+LT fns
+PT "record"
+LV rns
+CL check_unique_strs N 2
+LT u1
+LV u1
+CK
+ARM UnitErr
+B em
+DO
+LV em
+MC ProgRes ProgErr N 1
+RT
+END
+ARM UnitOk
+DO
+PT "choice"
+LV cns
+CL check_unique_strs N 2
+LT u2
+LV u2
+CK
+ARM UnitErr
+B em2
+DO
+LV em2
+MC ProgRes ProgErr N 1
+RT
+END
+ARM UnitOk
+DO
+LV rns
+LV cns
+CL check_disjoint_strs N 2
+LT d1
+LV d1
+CK
+ARM UnitErr
+B em3
+DO
+LV em3
+MC ProgRes ProgErr N 1
+RT
+END
+ARM UnitOk
+DO
+PT "function"
+LV fns
+CL check_unique_strs N 2
+LT u3
+LV u3
+CK
+ARM UnitErr
+B em4
+DO
+LV em4
+MC ProgRes ProgErr N 1
+RT
+END
+ARM UnitOk
+DO
+LV p
+GF records
+LV p
+GF choices
+CL resolve_records N 2
+LT rr
+LV rr
+CK
+ARM RecsErr
+B em5
+DO
+LV em5
+MC ProgRes ProgErr N 1
+RT
+END
+ARM RecsOk
+B recs2
+DO
+LV recs2
+LV p
+GF choices
+CL resolve_choices N 2
+LT cr
+LV cr
+CK
+ARM ChoicesErr
+B em6
+DO
+LV em6
+MC ProgRes ProgErr N 1
+RT
+END
+ARM ChoicesOk
+B chs2
+DO
+LV recs2
+LV chs2
+LV p
+GF functions
+CL norm_fns N 3
+LT fr
+LV fr
+CK
+ARM NormFnsErr
+B em7
+DO
+LV em7
+MC ProgRes ProgErr N 1
+RT
+END
+ARM NormFnsOk
+B fns2
+DO
+LV recs2
+LV chs2
+LV fns2
+MR Prog
+F records
+F choices
+F functions
+END
+MC ProgRes ProgOk N 1
+RT
+END
+END
+END
+END
+END
+END
+END
+END
+END
+END
+END
+END
+END
+END
+END
+FN check_unop
+P op
+P arg_ty
+DO
+LV op
+PT "SHW"
+BO EQ
+IF
+MC FType TyText EMPTY
+MC TyRes TyOk N 1
+RT
+ELSE
+END
+LV op
+PT "NOT"
+BO EQ
+IF
+LV arg_ty
+MC FType TyBool EMPTY
+BO EQ
+IF
+MC FType TyBool EMPTY
+MC TyRes TyOk N 1
+RT
+ELSE
+END
+PT "not requires Bool"
+MC TyRes TyErr N 1
+RT
+ELSE
+END
+LV op
+PT "FLD"
+BO EQ
+LV op
+PT "LPR"
+BO EQ
+BO OR
+LV op
+PT "UPR"
+BO EQ
+BO OR
+LV op
+PT "MIR"
+BO EQ
+BO OR
+IF
+LV arg_ty
+MC FType TyPart EMPTY
+BO EQ
+IF
+MC FType TyPart EMPTY
+MC TyRes TyOk N 1
+RT
+ELSE
+END
+LV op
+PT " requires Part"
+BO JON
+MC TyRes TyErr N 1
+RT
+ELSE
+END
+LV op
+PT "PRP"
+BO EQ
+IF
+LV arg_ty
+MC FType TyPart EMPTY
+BO EQ
+IF
+MC FType TyBool EMPTY
+MC TyRes TyOk N 1
+RT
+ELSE
+END
+PT "is_proper requires Part"
+MC TyRes TyErr N 1
+RT
+ELSE
+END
+LV op
+PT "PNM"
+BO EQ
+LV op
+PT "PDN"
+BO EQ
+BO OR
+IF
+LV arg_ty
+MC FType TyPart EMPTY
+BO EQ
+IF
+MC FType TyCount EMPTY
+MC TyRes TyOk N 1
+RT
+ELSE
+END
+PT "part_num/part_den requires Part"
+MC TyRes TyErr N 1
+RT
+ELSE
+END
+LV op
+PT "PTR"
+BO EQ
+IF
+LV arg_ty
+MC FType TyPart EMPTY
+BO EQ
+IF
+MC FType TyRatio EMPTY
+MC TyRes TyOk N 1
+RT
+ELSE
+END
+PT "part_to_ratio requires Part"
+MC TyRes TyErr N 1
+RT
+ELSE
+END
+LV op
+PT "RNM"
+BO EQ
+LV op
+PT "RDN"
+BO EQ
+BO OR
+IF
+LV arg_ty
+MC FType TyRatio EMPTY
+BO EQ
+IF
+MC FType TyCount EMPTY
+MC TyRes TyOk N 1
+RT
+ELSE
+END
+PT "ratio_num/ratio_den requires Ratio"
+MC TyRes TyErr N 1
+RT
+ELSE
+END
+LV op
+PT "RCP"
+BO EQ
+IF
+LV arg_ty
+MC FType TyRatio EMPTY
+BO EQ
+IF
+MC FType TyRatio EMPTY
+MC TyRes TyOk N 1
+RT
+ELSE
+END
+PT "reciprocal requires Ratio"
+MC TyRes TyErr N 1
+RT
+ELSE
+END
+LV op
+PT "FWD"
+BO EQ
+LV op
+PT "CTR"
+BO EQ
+BO OR
+IF
+LV arg_ty
+MC FType TyRatio EMPTY
+BO EQ
+IF
+MC FType TyScalar EMPTY
+MC TyRes TyOk N 1
+RT
+ELSE
+END
+PT "forward/counter requires Ratio"
+MC TyRes TyErr N 1
+RT
+ELSE
+END
+LV op
+PT "NEG"
+BO EQ
+IF
+LV arg_ty
+MC FType TyScalar EMPTY
+BO EQ
+IF
+MC FType TyScalar EMPTY
+MC TyRes TyOk N 1
+RT
+ELSE
+END
+PT "negate requires Scalar"
+MC TyRes TyErr N 1
+RT
+ELSE
+END
+LV op
+PT "IEO"
+BO EQ
+IF
+LV arg_ty
+MC FType TyScalar EMPTY
+BO EQ
+IF
+MC FType TyBool EMPTY
+MC TyRes TyOk N 1
+RT
+ELSE
+END
+PT "is_empty_one requires Scalar"
+MC TyRes TyErr N 1
+RT
+ELSE
+END
+LV op
+PT "TEM"
+BO EQ
+IF
+LV arg_ty
+MC FType TyText EMPTY
+BO EQ
+IF
+MC FType TyBool EMPTY
+MC TyRes TyOk N 1
+RT
+ELSE
+END
+PT "text_empty requires Text"
+MC TyRes TyErr N 1
+RT
+ELSE
+END
+LV op
+PT "CFC"
+BO EQ
+IF
+LV arg_ty
+MC FType TyCount EMPTY
+BO EQ
+IF
+MC FType TyText EMPTY
+MC TyRes TyOk N 1
+RT
+ELSE
+END
+PT "char_from_code requires Count"
+MC TyRes TyErr N 1
+RT
+ELSE
+END
+LV op
+PT "TJN"
+BO EQ
+IF
+LV arg_ty
+MC FType TyText EMPTY
+MC FType TyList N 1
+BO EQ
+IF
+MC FType TyText EMPTY
+MC TyRes TyOk N 1
+RT
+ELSE
+END
+PT "text_join requires List of Text"
+MC TyRes TyErr N 1
+RT
+ELSE
+END
+LV arg_ty
+CK
+ARM TyList
+B inner
+DO
+LV op
+PT "LEM"
+BO EQ
+IF
+MC FType TyBool EMPTY
+MC TyRes TyOk N 1
+RT
+ELSE
+END
+LV op
+PT "LHD"
+BO EQ
+IF
+LV inner
+MC TyRes TyOk N 1
+RT
+ELSE
+END
+LV op
+PT "LTL"
+BO EQ
+LV op
+PT "LRV"
+BO EQ
+BO OR
+IF
+LV inner
+MC FType TyList N 1
+MC TyRes TyOk N 1
+RT
+ELSE
+END
+PT "unknown unary op: "
+LV op
+BO JON
+MC TyRes TyErr N 1
+RT
+END
+ARM TyCount
+DO
+LV op
+PT " requires List"
+BO JON
+MC TyRes TyErr N 1
+RT
+END
+ARM TyPart
+DO
+LV op
+PT " requires List"
+BO JON
+MC TyRes TyErr N 1
+RT
+END
+ARM TyRatio
+DO
+LV op
+PT " requires List"
+BO JON
+MC TyRes TyErr N 1
+RT
+END
+ARM TyScalar
+DO
+LV op
+PT " requires List"
+BO JON
+MC TyRes TyErr N 1
+RT
+END
+ARM TyBool
+DO
+LV op
+PT " requires List"
+BO JON
+MC TyRes TyErr N 1
+RT
+END
+ARM TyText
+DO
+LV op
+PT " requires List"
+BO JON
+MC TyRes TyErr N 1
+RT
+END
+ARM TyRecord
+B rn
+DO
+LV op
+PT " requires List"
+BO JON
+MC TyRes TyErr N 1
+RT
+END
+ARM TyChoice
+B cn
+DO
+LV op
+PT " requires List"
+BO JON
+MC TyRes TyErr N 1
+RT
+END
+END
+END
+FN check_binop
+P op
+P lt
+P rt
+DO
+LV op
+PT "EQ"
+BO EQ
+LV op
+PT "NEQ"
+BO EQ
+BO OR
+IF
+LV lt
+LV rt
+BO EQ
+IF
+MC FType TyBool EMPTY
+MC TyRes TyOk N 1
+RT
+ELSE
+END
+PT "equals/differs_from operands must have matching types"
+MC TyRes TyErr N 1
+RT
+ELSE
+END
+LV op
+PT "LT"
+BO EQ
+LV op
+PT "GT"
+BO EQ
+BO OR
+LV op
+PT "LE"
+BO EQ
+BO OR
+LV op
+PT "GE"
+BO EQ
+BO OR
+IF
+LV lt
+LV rt
+BO EQ
+LV lt
+MC FType TyCount EMPTY
+BO EQ
+LV lt
+MC FType TyPart EMPTY
+BO EQ
+BO OR
+LV lt
+MC FType TyRatio EMPTY
+BO EQ
+BO OR
+BO AND
+IF
+MC FType TyBool EMPTY
+MC TyRes TyOk N 1
+RT
+ELSE
+END
+PT "order comparison requires matching Count, Part, or Ratio"
+MC TyRes TyErr N 1
+RT
+ELSE
+END
+LV op
+PT "ADD"
+BO EQ
+IF
+LV lt
+LV rt
+BO EQ
+LV lt
+MC FType TyCount EMPTY
+BO EQ
+LV lt
+MC FType TyRatio EMPTY
+BO EQ
+BO OR
+LV lt
+MC FType TyScalar EMPTY
+BO EQ
+BO OR
+BO AND
+IF
+LV lt
+MC TyRes TyOk N 1
+RT
+ELSE
+END
+PT "plus requires matching Count, Ratio, or Scalar"
+MC TyRes TyErr N 1
+RT
+ELSE
+END
+LV op
+PT "SUB"
+BO EQ
+IF
+LV lt
+LV rt
+BO EQ
+LV lt
+MC FType TyCount EMPTY
+BO EQ
+LV lt
+MC FType TyScalar EMPTY
+BO EQ
+BO OR
+BO AND
+IF
+LV lt
+MC TyRes TyOk N 1
+RT
+ELSE
+END
+PT "minus requires matching Count or Scalar"
+MC TyRes TyErr N 1
+RT
+ELSE
+END
+LV op
+PT "MUL"
+BO EQ
+IF
+LV lt
+LV rt
+BO EQ
+LV lt
+MC FType TyCount EMPTY
+BO EQ
+LV lt
+MC FType TyRatio EMPTY
+BO EQ
+BO OR
+BO AND
+IF
+LV lt
+MC TyRes TyOk N 1
+RT
+ELSE
+END
+PT "times requires matching Count or Ratio"
+MC TyRes TyErr N 1
+RT
+ELSE
+END
+LV op
+PT "DIV"
+BO EQ
+IF
+LV lt
+MC FType TyRatio EMPTY
+BO EQ
+LV rt
+MC FType TyRatio EMPTY
+BO EQ
+BO AND
+IF
+MC FType TyRatio EMPTY
+MC TyRes TyOk N 1
+RT
+ELSE
+END
+PT "divided_by requires Ratio"
+MC TyRes TyErr N 1
+RT
+ELSE
+END
+LV op
+PT "QUO"
+BO EQ
+LV op
+PT "HRM"
+BO EQ
+BO OR
+IF
+LV lt
+MC FType TyCount EMPTY
+BO EQ
+LV rt
+MC FType TyCount EMPTY
+BO EQ
+BO AND
+IF
+MC FType TyCount EMPTY
+MC TyRes TyOk N 1
+RT
+ELSE
+END
+PT "quotient_by/held_remainder_by requires Count"
+MC TyRes TyErr N 1
+RT
+ELSE
+END
+LV op
+PT "IMU"
+BO EQ
+IF
+LV lt
+MC FType TyCount EMPTY
+BO EQ
+LV rt
+MC FType TyCount EMPTY
+BO EQ
+BO AND
+IF
+MC FType TyBool EMPTY
+MC TyRes TyOk N 1
+RT
+ELSE
+END
+PT "is_multiple_of requires Count"
+MC TyRes TyErr N 1
+RT
+ELSE
+END
+LV op
+PT "TAK"
+BO EQ
+IF
+LV lt
+MC FType TyPart EMPTY
+BO EQ
+LV rt
+MC FType TyPart EMPTY
+BO EQ
+BO AND
+IF
+MC FType TyPart EMPTY
+MC TyRes TyOk N 1
+RT
+ELSE
+END
+PT "take requires Part"
+MC TyRes TyErr N 1
+RT
+ELSE
+END
+LV op
+PT "MKP"
+BO EQ
+IF
+LV lt
+MC FType TyCount EMPTY
+BO EQ
+LV rt
+MC FType TyCount EMPTY
+BO EQ
+BO AND
+IF
+MC FType TyPart EMPTY
+MC TyRes TyOk N 1
+RT
+ELSE
+END
+PT "make_part requires Count"
+MC TyRes TyErr N 1
+RT
+ELSE
+END
+LV op
+PT "MKR"
+BO EQ
+IF
+LV lt
+MC FType TyCount EMPTY
+BO EQ
+LV rt
+MC FType TyCount EMPTY
+BO EQ
+BO AND
+IF
+MC FType TyRatio EMPTY
+MC TyRes TyOk N 1
+RT
+ELSE
+END
+PT "make_ratio requires Count"
+MC TyRes TyErr N 1
+RT
+ELSE
+END
+LV op
+PT "AND"
+BO EQ
+LV op
+PT "OR"
+BO EQ
+BO OR
+IF
+LV lt
+MC FType TyBool EMPTY
+BO EQ
+LV rt
+MC FType TyBool EMPTY
+BO EQ
+BO AND
+IF
+MC FType TyBool EMPTY
+MC TyRes TyOk N 1
+RT
+ELSE
+END
+PT "and_also/or_else requires Bool"
+MC TyRes TyErr N 1
+RT
+ELSE
+END
+LV op
+PT "JON"
+BO EQ
+IF
+LV lt
+MC FType TyText EMPTY
+BO EQ
+LV rt
+MC FType TyText EMPTY
+BO EQ
+BO AND
+IF
+MC FType TyText EMPTY
+MC TyRes TyOk N 1
+RT
+ELSE
+END
+PT "joined_with requires Text"
+MC TyRes TyErr N 1
+RT
+ELSE
+END
+LV op
+PT "THS"
+BO EQ
+IF
+LV lt
+MC FType TyText EMPTY
+BO EQ
+LV rt
+MC FType TyCount EMPTY
+BO EQ
+BO AND
+IF
+MC FType TyBool EMPTY
+MC TyRes TyOk N 1
+RT
+ELSE
+END
+PT "text_has requires Text and Count"
+MC TyRes TyErr N 1
+RT
+ELSE
+END
+LV op
+PT "CHC"
+BO EQ
+IF
+LV lt
+MC FType TyText EMPTY
+BO EQ
+LV rt
+MC FType TyCount EMPTY
+BO EQ
+BO AND
+IF
+MC FType TyCount EMPTY
+MC TyRes TyOk N 1
+RT
+ELSE
+END
+PT "char_code requires Text and Count"
+MC TyRes TyErr N 1
+RT
+ELSE
+END
+LV lt
+CK
+ARM TyList
+B inner
+DO
+LV op
+PT "LHS"
+BO EQ
+IF
+LV rt
+MC FType TyCount EMPTY
+BO EQ
+IF
+MC FType TyBool EMPTY
+MC TyRes TyOk N 1
+RT
+ELSE
+END
+PT "list_has requires Count index"
+MC TyRes TyErr N 1
+RT
+ELSE
+END
+LV op
+PT "LGT"
+BO EQ
+IF
+LV rt
+MC FType TyCount EMPTY
+BO EQ
+IF
+LV inner
+MC TyRes TyOk N 1
+RT
+ELSE
+END
+PT "item requires Count index"
+MC TyRes TyErr N 1
+RT
+ELSE
+END
+LV op
+PT "LPS"
+BO EQ
+LV op
+PT "LPP"
+BO EQ
+BO OR
+IF
+LV rt
+LV inner
+BO EQ
+IF
+LV inner
+MC FType TyList N 1
+MC TyRes TyOk N 1
+RT
+ELSE
+END
+PT "list_push/list_prepend element type mismatch"
+MC TyRes TyErr N 1
+RT
+ELSE
+END
+PT "unknown binary op: "
+LV op
+BO JON
+MC TyRes TyErr N 1
+RT
+END
+ARM TyCount
+DO
+LV op
+PT " requires List"
+BO JON
+MC TyRes TyErr N 1
+RT
+END
+ARM TyPart
+DO
+LV op
+PT " requires List"
+BO JON
+MC TyRes TyErr N 1
+RT
+END
+ARM TyRatio
+DO
+LV op
+PT " requires List"
+BO JON
+MC TyRes TyErr N 1
+RT
+END
+ARM TyScalar
+DO
+LV op
+PT " requires List"
+BO JON
+MC TyRes TyErr N 1
+RT
+END
+ARM TyBool
+DO
+LV op
+PT " requires List"
+BO JON
+MC TyRes TyErr N 1
+RT
+END
+ARM TyText
+DO
+LV op
+PT " requires List"
+BO JON
+MC TyRes TyErr N 1
+RT
+END
+ARM TyRecord
+B rn
+DO
+LV op
+PT " requires List"
+BO JON
+MC TyRes TyErr N 1
+RT
+END
+ARM TyChoice
+B cn
+DO
+LV op
+PT " requires List"
+BO JON
+MC TyRes TyErr N 1
+RT
+END
+END
+END
+FN check_arg_types
+P ctx
+P env
+P label
+P expected
+P args
+DO
+LV expected
+LT cur_e
+LV args
+LT cur_a
+WH
+LV cur_e
+UO LEM
+UO NOT
+LV cur_a
+UO LEM
+UO NOT
+BO AND
+DO
+LV cur_e
+UO LHD
+LT fd
+LV cur_a
+UO LHD
+LT ae
+LV ctx
+LV env
+LV ae
+CL check_expr N 3
+LT tr
+LV tr
+CK
+ARM TyErr
+B em
+DO
+LV em
+MC UnitRes UnitErr N 1
+RT
+END
+ARM TyOk
+B aty
+DO
+LV aty
+LV fd
+GF ty
+BO EQ
+UO NOT
+IF
+PT "argument type mismatch in "
+LV label
+BO JON
+MC UnitRes UnitErr N 1
+RT
+ELSE
+END
+LV cur_e
+UO LTL
+ST cur_e
+LV cur_a
+UO LTL
+ST cur_a
+END
+END
+END
+LV cur_e
+UO LEM
+UO NOT
+LV cur_a
+UO LEM
+UO NOT
+BO OR
+IF
+PT "argument count mismatch in "
+LV label
+BO JON
+MC UnitRes UnitErr N 1
+RT
+ELSE
+END
+MC UnitRes UnitOk EMPTY
+RT
+END
+FN check_record_fields
+P ctx
+P env
+P rname
+P expected
+P args
+DO
+LV expected
+LT cur_e
+LV args
+LT cur_a
+WH
+LV cur_e
+UO LEM
+UO NOT
+LV cur_a
+UO LEM
+UO NOT
+BO AND
+DO
+LV cur_e
+UO LHD
+LT fd
+LV cur_a
+UO LHD
+LT fe
+LV fd
+GF name
+LV fe
+GF name
+BO EQ
+UO NOT
+IF
+PT "record "
+LV rname
+PT " expected field "
+LV fd
+GF name
+BO JON
+BO JON
+BO JON
+MC UnitRes UnitErr N 1
+RT
+ELSE
+END
+LV ctx
+LV env
+LV fe
+GF val
+CL check_expr N 3
+LT tr
+LV tr
+CK
+ARM TyErr
+B em
+DO
+LV em
+MC UnitRes UnitErr N 1
+RT
+END
+ARM TyOk
+B aty
+DO
+LV aty
+LV fd
+GF ty
+BO EQ
+UO NOT
+IF
+PT "field type mismatch in record "
+LV rname
+BO JON
+MC UnitRes UnitErr N 1
+RT
+ELSE
+END
+LV cur_e
+UO LTL
+ST cur_e
+LV cur_a
+UO LTL
+ST cur_a
+END
+END
+END
+LV cur_e
+UO LEM
+UO NOT
+LV cur_a
+UO LEM
+UO NOT
+BO OR
+IF
+PT "field count mismatch in record "
+LV rname
+BO JON
+MC UnitRes UnitErr N 1
+RT
+ELSE
+END
+MC UnitRes UnitOk EMPTY
+RT
+END
+FN check_expr
+P ctx
+P env
+P e
+DO
+LV e
+CK
+ARM ECount
+B c
+DO
+MC FType TyCount EMPTY
+MC TyRes TyOk N 1
+RT
+END
+ARM EPart
+B p
+DO
+MC FType TyPart EMPTY
+MC TyRes TyOk N 1
+RT
+END
+ARM ERatio
+B r
+DO
+MC FType TyRatio EMPTY
+MC TyRes TyOk N 1
+RT
+END
+ARM EEmptyOne
+DO
+MC FType TyScalar EMPTY
+MC TyRes TyOk N 1
+RT
+END
+ARM EBool
+B b
+DO
+MC FType TyBool EMPTY
+MC TyRes TyOk N 1
+RT
+END
+ARM EText
+B s
+DO
+MC FType TyText EMPTY
+MC TyRes TyOk N 1
+RT
+END
+ARM EEmptyList
+B ety
+DO
+LV ety
+MC FType TyList N 1
+MC TyRes TyOk N 1
+RT
+END
+ARM EVar
+B vname
+DO
+LV env
+LV vname
+CL lookup_env N 2
+LT lk
+LV lk
+CK
+ARM SomeType
+B vty
+DO
+LV vty
+MC TyRes TyOk N 1
+RT
+END
+ARM NoType
+DO
+PT "undeclared variable: "
+LV vname
+BO JON
+MC TyRes TyErr N 1
+RT
+END
+END
+END
+ARM EUn
+B op
+B arg
+DO
+LV ctx
+LV env
+LV arg
+CL check_expr N 3
+LT ar
+LV ar
+CK
+ARM TyErr
+B em
+DO
+LV em
+MC TyRes TyErr N 1
+RT
+END
+ARM TyOk
+B aty
+DO
+LV op
+LV aty
+CL check_unop N 2
+RT
+END
+END
+END
+ARM EBin
+B op
+B l
+B r
+DO
+LV ctx
+LV env
+LV l
+CL check_expr N 3
+LT lr
+LV lr
+CK
+ARM TyErr
+B em
+DO
+LV em
+MC TyRes TyErr N 1
+RT
+END
+ARM TyOk
+B lt
+DO
+LV ctx
+LV env
+LV r
+CL check_expr N 3
+LT rr
+LV rr
+CK
+ARM TyErr
+B em2
+DO
+LV em2
+MC TyRes TyErr N 1
+RT
+END
+ARM TyOk
+B rt
+DO
+LV op
+LV lt
+LV rt
+CL check_binop N 3
+RT
+END
+END
+END
+END
+END
+ARM EListSet
+B xs
+B pos
+B val
+DO
+LV ctx
+LV env
+LV xs
+CL check_expr N 3
+LT xsr
+LV xsr
+CK
+ARM TyErr
+B em
+DO
+LV em
+MC TyRes TyErr N 1
+RT
+END
+ARM TyOk
+B xsty
+DO
+LV xsty
+CK
+ARM TyList
+B inner
+DO
+LV ctx
+LV env
+LV pos
+CL check_expr N 3
+LT pr
+LV pr
+CK
+ARM TyErr
+B em2
+DO
+LV em2
+MC TyRes TyErr N 1
+RT
+END
+ARM TyOk
+B pty
+DO
+LV pty
+MC FType TyCount EMPTY
+BO EQ
+UO NOT
+IF
+PT "list_set index requires Count"
+MC TyRes TyErr N 1
+RT
+ELSE
+END
+LV ctx
+LV env
+LV val
+CL check_expr N 3
+LT vr
+LV vr
+CK
+ARM TyErr
+B em3
+DO
+LV em3
+MC TyRes TyErr N 1
+RT
+END
+ARM TyOk
+B vty
+DO
+LV vty
+LV inner
+BO EQ
+UO NOT
+IF
+PT "list_set value type mismatch"
+MC TyRes TyErr N 1
+RT
+ELSE
+END
+LV inner
+MC FType TyList N 1
+MC TyRes TyOk N 1
+RT
+END
+END
+END
+END
+END
+ARM TyCount
+DO
+PT "list_set requires List"
+MC TyRes TyErr N 1
+RT
+END
+ARM TyPart
+DO
+PT "list_set requires List"
+MC TyRes TyErr N 1
+RT
+END
+ARM TyRatio
+DO
+PT "list_set requires List"
+MC TyRes TyErr N 1
+RT
+END
+ARM TyScalar
+DO
+PT "list_set requires List"
+MC TyRes TyErr N 1
+RT
+END
+ARM TyBool
+DO
+PT "list_set requires List"
+MC TyRes TyErr N 1
+RT
+END
+ARM TyText
+DO
+PT "list_set requires List"
+MC TyRes TyErr N 1
+RT
+END
+ARM TyRecord
+B rn
+DO
+PT "list_set requires List"
+MC TyRes TyErr N 1
+RT
+END
+ARM TyChoice
+B cn
+DO
+PT "list_set requires List"
+MC TyRes TyErr N 1
+RT
+END
+END
+END
+END
+END
+ARM ETextSlice
+B txt
+B st
+B ln
+DO
+LV ctx
+LV env
+LV txt
+CL check_expr N 3
+LT tr
+LV tr
+CK
+ARM TyErr
+B em
+DO
+LV em
+MC TyRes TyErr N 1
+RT
+END
+ARM TyOk
+B tty
+DO
+LV tty
+MC FType TyText EMPTY
+BO EQ
+UO NOT
+IF
+PT "text_slice requires Text"
+MC TyRes TyErr N 1
+RT
+ELSE
+END
+LV ctx
+LV env
+LV st
+CL check_expr N 3
+LT sr
+LV sr
+CK
+ARM TyErr
+B em2
+DO
+LV em2
+MC TyRes TyErr N 1
+RT
+END
+ARM TyOk
+B sty
+DO
+LV sty
+MC FType TyCount EMPTY
+BO EQ
+UO NOT
+IF
+PT "text_slice start requires Count"
+MC TyRes TyErr N 1
+RT
+ELSE
+END
+LV ctx
+LV env
+LV ln
+CL check_expr N 3
+LT lnr
+LV lnr
+CK
+ARM TyErr
+B em3
+DO
+LV em3
+MC TyRes TyErr N 1
+RT
+END
+ARM TyOk
+B lty
+DO
+LV lty
+MC FType TyCount EMPTY
+BO EQ
+UO NOT
+IF
+PT "text_slice length requires Count"
+MC TyRes TyErr N 1
+RT
+ELSE
+END
+MC FType TyText EMPTY
+MC TyRes TyOk N 1
+RT
+END
+END
+END
+END
+END
+END
+END
+ARM ERecord
+B rname
+B fargs
+DO
+LV ctx
+GF records
+LV rname
+CL lookup_record N 2
+LT lk
+LV lk
+CK
+ARM NoRecord
+DO
+PT "unknown record type: "
+LV rname
+BO JON
+MC TyRes TyErr N 1
+RT
+END
+ARM SomeRecord
+B rdef
+DO
+LV ctx
+LV env
+LV rname
+LV rdef
+GF fields
+LV fargs
+CL check_record_fields N 5
+LT ur
+LV ur
+CK
+ARM UnitErr
+B em
+DO
+LV em
+MC TyRes TyErr N 1
+RT
+END
+ARM UnitOk
+DO
+LV rname
+MC FType TyRecord N 1
+MC TyRes TyOk N 1
+RT
+END
+END
+END
+END
+END
+ARM EField
+B target
+B fname
+DO
+LV ctx
+LV env
+LV target
+CL check_expr N 3
+LT tr
+LV tr
+CK
+ARM TyErr
+B em
+DO
+LV em
+MC TyRes TyErr N 1
+RT
+END
+ARM TyOk
+B tty
+DO
+LV tty
+CK
+ARM TyRecord
+B rname
+DO
+LV ctx
+GF records
+LV rname
+CL lookup_record N 2
+LT lk
+LV lk
+CK
+ARM NoRecord
+DO
+PT "unknown record type: "
+LV rname
+BO JON
+MC TyRes TyErr N 1
+RT
+END
+ARM SomeRecord
+B rdef
+DO
+LV rdef
+GF fields
+LV fname
+CL lookup_field_decl N 2
+LT flk
+LV flk
+CK
+ARM NoType
+DO
+PT "record "
+LV rname
+PT " has no field "
+LV fname
+BO JON
+BO JON
+BO JON
+MC TyRes TyErr N 1
+RT
+END
+ARM SomeType
+B fty
+DO
+LV fty
+MC TyRes TyOk N 1
+RT
+END
+END
+END
+END
+END
+ARM TyCount
+DO
+PT "field access requires Record"
+MC TyRes TyErr N 1
+RT
+END
+ARM TyPart
+DO
+PT "field access requires Record"
+MC TyRes TyErr N 1
+RT
+END
+ARM TyRatio
+DO
+PT "field access requires Record"
+MC TyRes TyErr N 1
+RT
+END
+ARM TyScalar
+DO
+PT "field access requires Record"
+MC TyRes TyErr N 1
+RT
+END
+ARM TyBool
+DO
+PT "field access requires Record"
+MC TyRes TyErr N 1
+RT
+END
+ARM TyText
+DO
+PT "field access requires Record"
+MC TyRes TyErr N 1
+RT
+END
+ARM TyList
+B inner
+DO
+PT "field access requires Record"
+MC TyRes TyErr N 1
+RT
+END
+ARM TyChoice
+B cn
+DO
+PT "field access requires Record"
+MC TyRes TyErr N 1
+RT
+END
+END
+END
+END
+END
+ARM EChoice
+B cname
+B vname
+B args
+DO
+LV ctx
+GF choices
+LV cname
+CL lookup_choice N 2
+LT clk
+LV clk
+CK
+ARM NoChoice
+DO
+PT "unknown choice type: "
+LV cname
+BO JON
+MC TyRes TyErr N 1
+RT
+END
+ARM SomeChoice
+B cdef
+DO
+LV cdef
+GF variants
+LV vname
+CL lookup_variant N 2
+LT vlk
+LV vlk
+CK
+ARM NoVariant
+DO
+PT "choice "
+LV cname
+PT " has no variant "
+LV vname
+BO JON
+BO JON
+BO JON
+MC TyRes TyErr N 1
+RT
+END
+ARM SomeVariant
+B vdef
+DO
+LV ctx
+LV env
+LV vname
+LV vdef
+GF payload
+LV args
+CL check_arg_types N 5
+LT ur
+LV ur
+CK
+ARM UnitErr
+B em
+DO
+LV em
+MC TyRes TyErr N 1
+RT
+END
+ARM UnitOk
+DO
+LV cname
+MC FType TyChoice N 1
+MC TyRes TyOk N 1
+RT
+END
+END
+END
+END
+END
+END
+END
+ARM ECall
+B fname
+B args
+DO
+LV ctx
+GF functions
+LV fname
+CL lookup_fn N 2
+LT flk
+LV flk
+CK
+ARM NoFn
+DO
+PT "unknown function: "
+LV fname
+BO JON
+MC TyRes TyErr N 1
+RT
+END
+ARM SomeFn
+B fdef
+DO
+LV ctx
+LV env
+LV fname
+LV fdef
+GF params
+LV args
+CL check_arg_types N 5
+LT ur
+LV ur
+CK
+ARM UnitErr
+B em
+DO
+LV em
+MC TyRes TyErr N 1
+RT
+END
+ARM UnitOk
+DO
+LV fdef
+GF ret_ty
+MC TyRes TyOk N 1
+RT
+END
+END
+END
+END
+END
+ARM EReadLine
+DO
+MC FType TyText EMPTY
+MC TyRes TyOk N 1
+RT
+END
+ARM EReadSource
+DO
+MC FType TyText EMPTY
+MC TyRes TyOk N 1
+RT
+END
+END
+END
+FN arm_names
+P arms
+DO
+PL
+LT acc
+LV arms
+LT cur
+WH
+LV cur
+UO LEM
+UO NOT
+DO
+LV acc
+LV cur
+UO LHD
+GF variant
+BO LPP
+ST acc
+LV cur
+UO LTL
+ST cur
+END
+LV acc
+UO LRV
+RT
+END
+FN check_all_variants_covered
+P cname
+P anames
+P vs
+DO
+LV vs
+LT cur
+WH
+LV cur
+UO LEM
+UO NOT
+DO
+LV cur
+UO LHD
+LT v
+LV v
+GF name
+LV anames
+CL str_in_list N 2
+UO NOT
+IF
+PT "non-exhaustive Check on "
+LV cname
+PT ": missing variant "
+LV v
+GF name
+BO JON
+BO JON
+BO JON
+MC UnitRes UnitErr N 1
+RT
+ELSE
+END
+LV cur
+UO LTL
+ST cur
+END
+MC UnitRes UnitOk EMPTY
+RT
+END
+FN bind_arm_payload
+P env
+P binders
+P payload
+DO
+LV env
+LT cur_env
+LV binders
+LT cur_b
+LV payload
+LT cur_p
+WH
+LV cur_b
+UO LEM
+UO NOT
+LV cur_p
+UO LEM
+UO NOT
+BO AND
+DO
+LV cur_b
+UO LHD
+LT bn
+LV cur_p
+UO LHD
+LT fd
+LV cur_env
+LV bn
+CL lookup_env N 2
+LT lk
+LV lk
+CK
+ARM SomeType
+B old_t
+DO
+PT "binder shadows existing variable: "
+LV bn
+BO JON
+MC CheckStmtRes CheckStmtErr N 1
+RT
+END
+ARM NoType
+DO
+LV bn
+LV fd
+GF ty
+MR EnvEntry
+F name
+F ty
+END
+LT ent
+LV cur_env
+LV ent
+BO LPP
+ST cur_env
+LV cur_b
+UO LTL
+ST cur_b
+LV cur_p
+UO LTL
+ST cur_p
+END
+END
+END
+LV cur_b
+UO LEM
+UO NOT
+LV cur_p
+UO LEM
+UO NOT
+BO OR
+IF
+PT "binder count mismatch in When arm"
+MC CheckStmtRes CheckStmtErr N 1
+RT
+ELSE
+END
+LV cur_env
+PB F
+MC CheckStmtRes CheckStmtOk N 2
+RT
+END
+FN check_stmts
+P ctx
+P env
+P ss
+DO
+LV env
+LT cur_env
+PB F
+LT cur_ret
+LV ss
+LT cur_ss
+WH
+LV cur_ss
+UO LEM
+UO NOT
+DO
+LV ctx
+LV cur_env
+LV cur_ss
+UO LHD
+CL check_stmt N 3
+LT sr
+LV sr
+CK
+ARM CheckStmtErr
+B em
+DO
+LV em
+MC CheckStmtRes CheckStmtErr N 1
+RT
+END
+ARM CheckStmtOk
+B env2
+B r1
+DO
+LV env2
+ST cur_env
+LV r1
+IF
+PB T
+ST cur_ret
+ELSE
+END
+LV cur_ss
+UO LTL
+ST cur_ss
+END
+END
+END
+LV cur_env
+LV cur_ret
+MC CheckStmtRes CheckStmtOk N 2
+RT
+END
+FN check_stmt
+P ctx
+P env
+P s
+DO
+LV s
+CK
+ARM SLet
+B vname
+B ev
+DO
+LV env
+LV vname
+CL lookup_env N 2
+LT lk
+LV lk
+CK
+ARM SomeType
+B old_t
+DO
+PT "variable already declared in scope: "
+LV vname
+BO JON
+MC CheckStmtRes CheckStmtErr N 1
+RT
+END
+ARM NoType
+DO
+LV ctx
+LV env
+LV ev
+CL check_expr N 3
+LT er
+LV er
+CK
+ARM TyErr
+B em
+DO
+LV em
+MC CheckStmtRes CheckStmtErr N 1
+RT
+END
+ARM TyOk
+B ty
+DO
+LV vname
+LV ty
+MR EnvEntry
+F name
+F ty
+END
+LT ent
+LV env
+LV ent
+BO LPP
+PB F
+MC CheckStmtRes CheckStmtOk N 2
+RT
+END
+END
+END
+END
+END
+ARM SSet
+B vname
+B ev
+DO
+LV env
+LV vname
+CL lookup_env N 2
+LT lk
+LV lk
+CK
+ARM NoType
+DO
+PT "cannot Set undeclared variable: "
+LV vname
+BO JON
+MC CheckStmtRes CheckStmtErr N 1
+RT
+END
+ARM SomeType
+B expected_ty
+DO
+LV ctx
+LV env
+LV ev
+CL check_expr N 3
+LT er
+LV er
+CK
+ARM TyErr
+B em
+DO
+LV em
+MC CheckStmtRes CheckStmtErr N 1
+RT
+END
+ARM TyOk
+B actual_ty
+DO
+LV expected_ty
+LV actual_ty
+BO EQ
+UO NOT
+IF
+PT "Set type mismatch for "
+LV vname
+BO JON
+MC CheckStmtRes CheckStmtErr N 1
+RT
+ELSE
+END
+LV env
+PB F
+MC CheckStmtRes CheckStmtOk N 2
+RT
+END
+END
+END
+END
+END
+ARM SSay
+B ev
+DO
+LV ctx
+LV env
+LV ev
+CL check_expr N 3
+LT er
+LV er
+CK
+ARM TyErr
+B em
+DO
+LV em
+MC CheckStmtRes CheckStmtErr N 1
+RT
+END
+ARM TyOk
+B any_ty
+DO
+LV env
+PB F
+MC CheckStmtRes CheckStmtOk N 2
+RT
+END
+END
+END
+ARM SReturn
+B ev
+DO
+LV ctx
+LV env
+LV ev
+CL check_expr N 3
+LT er
+LV er
+CK
+ARM TyErr
+B em
+DO
+LV em
+MC CheckStmtRes CheckStmtErr N 1
+RT
+END
+ARM TyOk
+B actual_ty
+DO
+LV ctx
+GF ret_ty
+LV actual_ty
+BO EQ
+UO NOT
+IF
+PT "Give back return type mismatch"
+MC CheckStmtRes CheckStmtErr N 1
+RT
+ELSE
+END
+LV env
+PB T
+MC CheckStmtRes CheckStmtOk N 2
+RT
+END
+END
+END
+ARM SIf
+B cond
+B tb
+B eb
+DO
+LV ctx
+LV env
+LV cond
+CL check_expr N 3
+LT cr
+LV cr
+CK
+ARM TyErr
+B em
+DO
+LV em
+MC CheckStmtRes CheckStmtErr N 1
+RT
+END
+ARM TyOk
+B cty
+DO
+LV cty
+MC FType TyBool EMPTY
+BO EQ
+UO NOT
+IF
+PT "If condition requires Bool"
+MC CheckStmtRes CheckStmtErr N 1
+RT
+ELSE
+END
+LV ctx
+LV env
+LV tb
+CL check_stmts N 3
+LT tbr
+LV tbr
+CK
+ARM CheckStmtErr
+B em2
+DO
+LV em2
+MC CheckStmtRes CheckStmtErr N 1
+RT
+END
+ARM CheckStmtOk
+B env_t
+B rt
+DO
+LV ctx
+LV env
+LV eb
+CL check_stmts N 3
+LT ebr
+LV ebr
+CK
+ARM CheckStmtErr
+B em3
+DO
+LV em3
+MC CheckStmtRes CheckStmtErr N 1
+RT
+END
+ARM CheckStmtOk
+B env_e
+B re
+DO
+LV env
+LV rt
+LV re
+BO AND
+MC CheckStmtRes CheckStmtOk N 2
+RT
+END
+END
+END
+END
+END
+END
+END
+ARM SWhile
+B cond
+B body
+DO
+LV ctx
+LV env
+LV cond
+CL check_expr N 3
+LT cr
+LV cr
+CK
+ARM TyErr
+B em
+DO
+LV em
+MC CheckStmtRes CheckStmtErr N 1
+RT
+END
+ARM TyOk
+B cty
+DO
+LV cty
+MC FType TyBool EMPTY
+BO EQ
+UO NOT
+IF
+PT "While condition requires Bool"
+MC CheckStmtRes CheckStmtErr N 1
+RT
+ELSE
+END
+LV ctx
+LV env
+LV body
+CL check_stmts N 3
+LT br
+LV br
+CK
+ARM CheckStmtErr
+B em2
+DO
+LV em2
+MC CheckStmtRes CheckStmtErr N 1
+RT
+END
+ARM CheckStmtOk
+B env_b
+B rb
+DO
+LV env
+PB F
+MC CheckStmtRes CheckStmtOk N 2
+RT
+END
+END
+END
+END
+END
+ARM SCheck
+B scrut
+B arms
+DO
+LV ctx
+LV env
+LV scrut
+CL check_expr N 3
+LT sr
+LV sr
+CK
+ARM TyErr
+B em
+DO
+LV em
+MC CheckStmtRes CheckStmtErr N 1
+RT
+END
+ARM TyOk
+B sty
+DO
+LV sty
+CK
+ARM TyChoice
+B cname
+DO
+LV ctx
+GF choices
+LV cname
+CL lookup_choice N 2
+LT clk
+LV clk
+CK
+ARM NoChoice
+DO
+PT "unknown choice type: "
+LV cname
+BO JON
+MC CheckStmtRes CheckStmtErr N 1
+RT
+END
+ARM SomeChoice
+B cdef
+DO
+LV arms
+CL arm_names N 1
+LT anames
+PT "When arm"
+LV anames
+CL check_unique_strs N 2
+LT uq
+LV uq
+CK
+ARM UnitErr
+B em2
+DO
+LV em2
+MC CheckStmtRes CheckStmtErr N 1
+RT
+END
+ARM UnitOk
+DO
+LV cname
+LV anames
+LV cdef
+GF variants
+CL check_all_variants_covered N 3
+LT cov
+LV cov
+CK
+ARM UnitErr
+B em3
+DO
+LV em3
+MC CheckStmtRes CheckStmtErr N 1
+RT
+END
+ARM UnitOk
+DO
+PB T
+LT all_ret
+LV arms
+LT cur_a
+WH
+LV cur_a
+UO LEM
+UO NOT
+DO
+LV cur_a
+UO LHD
+LT arm
+LV cdef
+GF variants
+LV arm
+GF variant
+CL lookup_variant N 2
+LT vlk
+LV vlk
+CK
+ARM NoVariant
+DO
+PT "unknown variant in Check: "
+LV arm
+GF variant
+BO JON
+MC CheckStmtRes CheckStmtErr N 1
+RT
+END
+ARM SomeVariant
+B vdef
+DO
+PT "When binder"
+LV arm
+GF binders
+CL check_unique_strs N 2
+LT uqb
+LV uqb
+CK
+ARM UnitErr
+B em4
+DO
+LV em4
+MC CheckStmtRes CheckStmtErr N 1
+RT
+END
+ARM UnitOk
+DO
+LV env
+LV arm
+GF binders
+LV vdef
+GF payload
+CL bind_arm_payload N 3
+LT bnd
+LV bnd
+CK
+ARM CheckStmtErr
+B em5
+DO
+LV em5
+MC CheckStmtRes CheckStmtErr N 1
+RT
+END
+ARM CheckStmtOk
+B arm_env
+B dummy_r
+DO
+LV ctx
+LV arm_env
+LV arm
+GF body
+CL check_stmts N 3
+LT arm_res
+LV arm_res
+CK
+ARM CheckStmtErr
+B em6
+DO
+LV em6
+MC CheckStmtRes CheckStmtErr N 1
+RT
+END
+ARM CheckStmtOk
+B env_arm
+B r_arm
+DO
+LV r_arm
+UO NOT
+IF
+PB F
+ST all_ret
+ELSE
+END
+LV cur_a
+UO LTL
+ST cur_a
+END
+END
+END
+END
+END
+END
+END
+END
+END
+LV env
+LV all_ret
+MC CheckStmtRes CheckStmtOk N 2
+RT
+END
+END
+END
+END
+END
+END
+END
+ARM TyCount
+DO
+PT "Check requires a Choice value"
+MC CheckStmtRes CheckStmtErr N 1
+RT
+END
+ARM TyPart
+DO
+PT "Check requires a Choice value"
+MC CheckStmtRes CheckStmtErr N 1
+RT
+END
+ARM TyRatio
+DO
+PT "Check requires a Choice value"
+MC CheckStmtRes CheckStmtErr N 1
+RT
+END
+ARM TyScalar
+DO
+PT "Check requires a Choice value"
+MC CheckStmtRes CheckStmtErr N 1
+RT
+END
+ARM TyBool
+DO
+PT "Check requires a Choice value"
+MC CheckStmtRes CheckStmtErr N 1
+RT
+END
+ARM TyText
+DO
+PT "Check requires a Choice value"
+MC CheckStmtRes CheckStmtErr N 1
+RT
+END
+ARM TyList
+B inner
+DO
+PT "Check requires a Choice value"
+MC CheckStmtRes CheckStmtErr N 1
+RT
+END
+ARM TyRecord
+B rn
+DO
+PT "Check requires a Choice value"
+MC CheckStmtRes CheckStmtErr N 1
+RT
+END
+END
+END
+END
+END
+END
+END
+FN params_to_env
+P ps
+DO
+PL
+LT acc
+LV ps
+LT cur
+WH
+LV cur
+UO LEM
+UO NOT
+DO
+LV cur
+UO LHD
+LT fd
+LV fd
+GF name
+LV fd
+GF ty
+MR EnvEntry
+F name
+F ty
+END
+LT ent
+LV acc
+LV ent
+BO LPP
+ST acc
+LV cur
+UO LTL
+ST cur
+END
+LV acc
+UO LRV
+RT
+END
+FN check_program
+P p
+DO
+LV p
+CL normalize_program N 1
+LT nr
+LV nr
+CK
+ARM ProgErr
+B em
+DO
+LV em
+MC ProgRes ProgErr N 1
+RT
+END
+ARM ProgOk
+B p2
+DO
+LV p2
+GF functions
+PT "main"
+CL lookup_fn N 2
+LT mlk
+LV mlk
+CK
+ARM NoFn
+DO
+PT "program must define a 'main' function"
+MC ProgRes ProgErr N 1
+RT
+END
+ARM SomeFn
+B mfn
+DO
+LV mfn
+GF params
+UO LEM
+UO NOT
+IF
+PT "'main' function must take no parameters"
+MC ProgRes ProgErr N 1
+RT
+ELSE
+END
+LV p2
+GF functions
+LT cur_f
+WH
+LV cur_f
+UO LEM
+UO NOT
+DO
+LV cur_f
+UO LHD
+LT fn
+LV p2
+GF records
+LV p2
+GF choices
+LV p2
+GF functions
+LV fn
+GF ret_ty
+MR CheckCtx
+F records
+F choices
+F functions
+F ret_ty
+END
+LT ctx
+LV fn
+GF params
+CL params_to_env N 1
+LT penv
+LV ctx
+LV penv
+LV fn
+GF body
+CL check_stmts N 3
+LT res
+LV res
+CK
+ARM CheckStmtErr
+B em2
+DO
+PT "in function "
+LV fn
+GF name
+PT ": "
+LV em2
+BO JON
+BO JON
+BO JON
+MC ProgRes ProgErr N 1
+RT
+END
+ARM CheckStmtOk
+B end_env
+B did_ret
+DO
+LV did_ret
+UO NOT
+IF
+PT "function "
+LV fn
+GF name
+PT " does not guarantee a Give back on all paths"
+BO JON
+BO JON
+MC ProgRes ProgErr N 1
+RT
+ELSE
+END
+LV cur_f
+UO LTL
+ST cur_f
+END
+END
+END
+LV p2
+MC ProgRes ProgOk N 1
+RT
+END
+END
+END
+END
+END
+FN escape_text
+P s
+DO
+PL
+LT parts
+LV parts
+PT "\""
+BO LPP
+ST parts
+PC 1
+LT pos
+PC 1
+LT seg_start
+WH
+LV s
+LV pos
+BO THS
+DO
+LV s
+LV pos
+BO CHC
+LT b
+LV b
+PC 10
+BO EQ
+LV b
+PC 9
+BO EQ
+BO OR
+LV b
+PC 13
+BO EQ
+BO OR
+LV b
+PC 34
+BO EQ
+BO OR
+LV b
+PC 92
+BO EQ
+BO OR
+IF
+LV pos
+LV seg_start
+BO GT
+IF
+LV parts
+LV s
+LV seg_start
+LV pos
+LV seg_start
+BO SUB
+TS
+BO LPP
+ST parts
+ELSE
+END
+LV b
+PC 10
+BO EQ
+IF
+LV parts
+PT "\\n"
+BO LPP
+ST parts
+ELSE
+LV b
+PC 9
+BO EQ
+IF
+LV parts
+PT "\\t"
+BO LPP
+ST parts
+ELSE
+LV b
+PC 13
+BO EQ
+IF
+LV parts
+PT "\\r"
+BO LPP
+ST parts
+ELSE
+LV b
+PC 34
+BO EQ
+IF
+LV parts
+PT "\\\""
+BO LPP
+ST parts
+ELSE
+LV parts
+PT "\\\\"
+BO LPP
+ST parts
+END
+END
+END
+END
+LV pos
+PC 1
+BO ADD
+ST pos
+LV pos
+ST seg_start
+ELSE
+LV pos
+PC 1
+BO ADD
+ST pos
+END
+END
+LV pos
+LV seg_start
+BO GT
+IF
+LV parts
+LV s
+LV seg_start
+LV pos
+LV seg_start
+BO SUB
+TS
+BO LPP
+ST parts
+ELSE
+END
+LV parts
+PT "\""
+BO LPP
+ST parts
+LV parts
+UO LRV
+UO TJN
+RT
+END
+FN encode_arity_of_exprs
+P args
+DO
+LV args
+UO LEM
+IF
+PT "EMPTY"
+RT
+ELSE
+END
+PC 1
+LT cnt
+LV args
+UO LTL
+LT cur
+WH
+LV cur
+UO LEM
+UO NOT
+DO
+LV cnt
+PC 1
+BO ADD
+ST cnt
+LV cur
+UO LTL
+ST cur
+END
+PT "N "
+LV cnt
+UO SHW
+BO JON
+RT
+END
+FN emit_expr
+P e
+P acc
+DO
+LV e
+CK
+ARM ECount
+B c
+DO
+LV acc
+PT "PC "
+LV c
+UO SHW
+BO JON
+BO LPP
+RT
+END
+ARM EPart
+B p
+DO
+PT "PP "
+LV p
+UO PNM
+UO SHW
+PT " "
+LV p
+UO PDN
+UO SHW
+BO JON
+BO JON
+BO JON
+LT line
+LV acc
+LV line
+BO LPP
+RT
+END
+ARM ERatio
+B r
+DO
+PT "PR "
+LV r
+UO RNM
+UO SHW
+PT " "
+LV r
+UO RDN
+UO SHW
+BO JON
+BO JON
+BO JON
+LT line
+LV acc
+LV line
+BO LPP
+RT
+END
+ARM EEmptyOne
+DO
+LV acc
+PT "PE"
+BO LPP
+RT
+END
+ARM EBool
+B b
+DO
+LV b
+IF
+LV acc
+PT "PB T"
+BO LPP
+RT
+ELSE
+LV acc
+PT "PB F"
+BO LPP
+RT
+END
+END
+ARM EText
+B s
+DO
+LV s
+CL escape_text N 1
+LT esc
+LV acc
+PT "PT "
+LV esc
+BO JON
+BO LPP
+RT
+END
+ARM EEmptyList
+B ety
+DO
+LV acc
+PT "PL"
+BO LPP
+RT
+END
+ARM EVar
+B vname
+DO
+LV acc
+PT "LV "
+LV vname
+BO JON
+BO LPP
+RT
+END
+ARM EUn
+B op
+B arg
+DO
+LV arg
+LV acc
+CL emit_expr N 2
+LT a1
+LV a1
+PT "UO "
+LV op
+BO JON
+BO LPP
+RT
+END
+ARM EBin
+B op
+B l
+B r
+DO
+LV l
+LV acc
+CL emit_expr N 2
+LT a1
+LV r
+LV a1
+CL emit_expr N 2
+LT a2
+LV a2
+PT "BO "
+LV op
+BO JON
+BO LPP
+RT
+END
+ARM EListSet
+B xs
+B pos
+B val
+DO
+LV xs
+LV acc
+CL emit_expr N 2
+LT a1
+LV pos
+LV a1
+CL emit_expr N 2
+LT a2
+LV val
+LV a2
+CL emit_expr N 2
+LT a3
+LV a3
+PT "LS"
+BO LPP
+RT
+END
+ARM ETextSlice
+B txt
+B st
+B ln
+DO
+LV txt
+LV acc
+CL emit_expr N 2
+LT a1
+LV st
+LV a1
+CL emit_expr N 2
+LT a2
+LV ln
+LV a2
+CL emit_expr N 2
+LT a3
+LV a3
+PT "TS"
+BO LPP
+RT
+END
+ARM ERecord
+B rname
+B fargs
+DO
+LV acc
+LT cur_acc
+LV fargs
+LT cur_f
+WH
+LV cur_f
+UO LEM
+UO NOT
+DO
+LV cur_f
+UO LHD
+LT fe
+LV fe
+GF val
+LV cur_acc
+CL emit_expr N 2
+ST cur_acc
+LV cur_f
+UO LTL
+ST cur_f
+END
+LV cur_acc
+PT "MR "
+LV rname
+BO JON
+BO LPP
+ST cur_acc
+LV fargs
+LT cur_fn
+WH
+LV cur_fn
+UO LEM
+UO NOT
+DO
+LV cur_fn
+UO LHD
+LT fe2
+LV cur_acc
+PT "F "
+LV fe2
+GF name
+BO JON
+BO LPP
+ST cur_acc
+LV cur_fn
+UO LTL
+ST cur_fn
+END
+LV cur_acc
+PT "END"
+BO LPP
+RT
+END
+ARM EField
+B target
+B fname
+DO
+LV target
+LV acc
+CL emit_expr N 2
+LT a1
+LV a1
+PT "GF "
+LV fname
+BO JON
+BO LPP
+RT
+END
+ARM EChoice
+B cname
+B vname
+B args
+DO
+LV acc
+LT cur_acc
+LV args
+LT cur_a
+WH
+LV cur_a
+UO LEM
+UO NOT
+DO
+LV cur_a
+UO LHD
+LV cur_acc
+CL emit_expr N 2
+ST cur_acc
+LV cur_a
+UO LTL
+ST cur_a
+END
+LV args
+CL encode_arity_of_exprs N 1
+LT ar_txt
+PT "MC "
+LV cname
+PT " "
+LV vname
+PT " "
+LV ar_txt
+BO JON
+BO JON
+BO JON
+BO JON
+BO JON
+LT line
+LV cur_acc
+LV line
+BO LPP
+RT
+END
+ARM ECall
+B fname
+B args
+DO
+LV acc
+LT cur_acc
+LV args
+LT cur_a
+WH
+LV cur_a
+UO LEM
+UO NOT
+DO
+LV cur_a
+UO LHD
+LV cur_acc
+CL emit_expr N 2
+ST cur_acc
+LV cur_a
+UO LTL
+ST cur_a
+END
+LV args
+CL encode_arity_of_exprs N 1
+LT ar_txt
+PT "CL "
+LV fname
+PT " "
+LV ar_txt
+BO JON
+BO JON
+BO JON
+LT line
+LV cur_acc
+LV line
+BO LPP
+RT
+END
+ARM EReadLine
+DO
+LV acc
+PT "RL"
+BO LPP
+RT
+END
+ARM EReadSource
+DO
+LV acc
+PT "RS"
+BO LPP
+RT
+END
+END
+END
+FN emit_stmts
+P ss
+P acc
+DO
+LV acc
+LT cur_acc
+LV ss
+LT cur_s
+WH
+LV cur_s
+UO LEM
+UO NOT
+DO
+LV cur_s
+UO LHD
+LV cur_acc
+CL emit_stmt N 2
+ST cur_acc
+LV cur_s
+UO LTL
+ST cur_s
+END
+LV cur_acc
+RT
+END
+FN emit_stmt
+P s
+P acc
+DO
+LV s
+CK
+ARM SLet
+B vname
+B ev
+DO
+LV ev
+LV acc
+CL emit_expr N 2
+LT a1
+LV a1
+PT "LT "
+LV vname
+BO JON
+BO LPP
+RT
+END
+ARM SSet
+B vname
+B ev
+DO
+LV ev
+LV acc
+CL emit_expr N 2
+LT a1
+LV a1
+PT "ST "
+LV vname
+BO JON
+BO LPP
+RT
+END
+ARM SSay
+B ev
+DO
+LV ev
+LV acc
+CL emit_expr N 2
+LT a1
+LV a1
+PT "SY"
+BO LPP
+RT
+END
+ARM SReturn
+B ev
+DO
+LV ev
+LV acc
+CL emit_expr N 2
+LT a1
+LV a1
+PT "RT"
+BO LPP
+RT
+END
+ARM SIf
+B cond
+B tb
+B eb
+DO
+LV cond
+LV acc
+CL emit_expr N 2
+LT a1
+LV a1
+PT "IF"
+BO LPP
+LT a2
+LV tb
+LV a2
+CL emit_stmts N 2
+LT a3
+LV a3
+PT "ELSE"
+BO LPP
+LT a4
+LV eb
+LV a4
+CL emit_stmts N 2
+LT a5
+LV a5
+PT "END"
+BO LPP
+RT
+END
+ARM SWhile
+B cond
+B body
+DO
+LV acc
+PT "WH"
+BO LPP
+LT a1
+LV cond
+LV a1
+CL emit_expr N 2
+LT a2
+LV a2
+PT "DO"
+BO LPP
+LT a3
+LV body
+LV a3
+CL emit_stmts N 2
+LT a4
+LV a4
+PT "END"
+BO LPP
+RT
+END
+ARM SCheck
+B scrut
+B arms
+DO
+LV scrut
+LV acc
+CL emit_expr N 2
+LT a1
+LV a1
+PT "CK"
+BO LPP
+LT cur_acc
+LV arms
+LT cur_a
+WH
+LV cur_a
+UO LEM
+UO NOT
+DO
+LV cur_a
+UO LHD
+LT arm
+LV cur_acc
+PT "ARM "
+LV arm
+GF variant
+BO JON
+BO LPP
+ST cur_acc
+LV arm
+GF binders
+LT cur_b
+WH
+LV cur_b
+UO LEM
+UO NOT
+DO
+LV cur_acc
+PT "B "
+LV cur_b
+UO LHD
+BO JON
+BO LPP
+ST cur_acc
+LV cur_b
+UO LTL
+ST cur_b
+END
+LV cur_acc
+PT "DO"
+BO LPP
+ST cur_acc
+LV arm
+GF body
+LV cur_acc
+CL emit_stmts N 2
+ST cur_acc
+LV cur_acc
+PT "END"
+BO LPP
+ST cur_acc
+LV cur_a
+UO LTL
+ST cur_a
+END
+LV cur_acc
+PT "END"
+BO LPP
+RT
+END
+END
+END
+FN join_lines_nl
+P lines
+DO
+LV lines
+UO LEM
+IF
+PT ""
+RT
+ELSE
+END
+PL
+LT parts
+LV parts
+LV lines
+UO LHD
+BO LPP
+ST parts
+LV lines
+UO LTL
+LT cur
+WH
+LV cur
+UO LEM
+UO NOT
+DO
+LV parts
+PT "\n"
+BO LPP
+ST parts
+LV parts
+LV cur
+UO LHD
+BO LPP
+ST parts
+LV cur
+UO LTL
+ST cur
+END
+LV parts
+UO LRV
+UO TJN
+RT
+END
+FN emit_program_bc
+P p
+DO
+PL
+LT acc
+LV acc
+PT "SFTBC 1"
+BO LPP
+ST acc
+LV p
+GF functions
+LT cur_f
+WH
+LV cur_f
+UO LEM
+UO NOT
+DO
+LV cur_f
+UO LHD
+LT fn
+LV acc
+PT "FN "
+LV fn
+GF name
+BO JON
+BO LPP
+ST acc
+LV fn
+GF params
+LT cur_p
+WH
+LV cur_p
+UO LEM
+UO NOT
+DO
+LV cur_p
+UO LHD
+LT pd
+LV acc
+PT "P "
+LV pd
+GF name
+BO JON
+BO LPP
+ST acc
+LV cur_p
+UO LTL
+ST cur_p
+END
+LV acc
+PT "DO"
+BO LPP
+ST acc
+LV fn
+GF body
+LV acc
+CL emit_stmts N 2
+ST acc
+LV acc
+PT "END"
+BO LPP
+ST acc
+LV cur_f
+UO LTL
+ST cur_f
+END
+LV acc
+PT "HALT"
+BO LPP
+ST acc
+LV acc
+UO LRV
+CL join_lines_nl N 1
+RT
+END
+FN main
+DO
+RS
+LT src
+LV src
+CL lex_source N 1
+LT lr
+LV lr
+CK
+ARM LexErr
+B em
+DO
+PT "COMPILE ERROR: "
+LV em
+BO JON
+SY
+PC 2
+RT
+END
+ARM LexOk
+B toks
+DO
+LV toks
+CL parse_program N 1
+LT pr
+LV pr
+CK
+ARM ProgErr
+B em2
+DO
+PT "COMPILE ERROR: "
+LV em2
+BO JON
+SY
+PC 2
+RT
+END
+ARM ProgOk
+B ast
+DO
+LV ast
+CL check_program N 1
+LT cr
+LV cr
+CK
+ARM ProgErr
+B em3
+DO
+PT "COMPILE ERROR: "
+LV em3
+BO JON
+SY
+PC 2
+RT
+END
+ARM ProgOk
+B checked_prog
+DO
+LV checked_prog
+CL emit_program_bc N 1
+LT bc
+LV bc
+SY
+PC 1
+RT
+END
+END
+END
+END
+END
+END
+END
+HALT

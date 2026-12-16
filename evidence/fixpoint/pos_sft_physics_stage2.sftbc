@@ -1,0 +1,145 @@
+SFTBC 1
+FN sum_tree
+P t
+DO
+LV t
+CK
+ARM Leaf
+B v
+DO
+LV v
+RT
+END
+ARM Branch
+B l
+B r
+DO
+LV l
+CL sum_tree N 1
+LT ls
+LV r
+CL sum_tree N 1
+LT rs
+LV ls
+LV rs
+BO ADD
+RT
+END
+END
+END
+FN main
+DO
+PP 1 2
+UO LPR
+LT lo
+PP 1 2
+UO UPR
+LT hi
+PT "fibres="
+LV lo
+UO SHW
+PT ","
+LV hi
+UO SHW
+BO JON
+BO JON
+BO JON
+SY
+PT "fold_lo="
+LV lo
+UO FLD
+UO SHW
+BO JON
+SY
+PT "fold_hi="
+LV hi
+UO FLD
+UO SHW
+BO JON
+SY
+PP 5 8
+LT p
+PC 1
+LT steps
+WH
+LV p
+UO PRP
+DO
+LV p
+UO FLD
+ST p
+LV steps
+PC 1
+BO ADD
+ST steps
+END
+PT "depth_5_8="
+LV steps
+PC 1
+BO SUB
+UO SHW
+BO JON
+SY
+PP 3 7
+LT x
+LV x
+UO MIR
+LT m1
+LV m1
+UO MIR
+LT m2
+PT "mirror_involution="
+LV m2
+LV x
+BO EQ
+UO SHW
+BO JON
+SY
+PR 503846395469 3676744786
+LT ainv
+PT "alpha_inv="
+LV ainv
+UO SHW
+BO JON
+SY
+PR 3 5
+UO FWD
+LT s1
+PR 3 5
+UO CTR
+LT s2
+PT "scalar_cancel="
+LV s1
+LV s2
+BO ADD
+UO IEO
+UO SHW
+BO JON
+SY
+PC 7
+MC Tree Leaf N 1
+LT t1
+PC 11
+MC Tree Leaf N 1
+LT t2
+PC 19
+MC Tree Leaf N 1
+LT t3
+LV t1
+LV t2
+MC Tree Branch N 2
+LV t3
+MC Tree Branch N 2
+LT root
+LV root
+CL sum_tree N 1
+LT total
+PT "tree_sum="
+LV total
+UO SHW
+BO JON
+SY
+LV total
+RT
+END
+HALT
