@@ -52,3 +52,14 @@ Audited simultaneously via Lean `collectAxioms` across all **24 pure modules (46
 - `halt` (`h`) — Live exact 2-adic halting decider for any positive fraction `p/q`
 - `tape` (`t`) — Interactive bidirectional reversible two-fraction tape (`left`, `right`, `write0`, `write1`, `roundtrip`)
 - `machine` (`m`) — Multi-state SFT Turing machine runner (Binary Incrementer, Even-Ones Parity, Perpetual 2-State Oscillator caught at `certifiedLoop 2 2`, and `SFT-COMP-CBL-HALTING-001` diagonal boundary)
+
+---
+
+## License
+
+Copyright 2026 Maria Smith / Ernos Labs.
+
+- **Code & software artifacts:** [Apache License 2.0](LICENSE) — free to use, modify, and distribute for any purpose with attribution (preserve [NOTICE](NOTICE)).
+- **Papers, manuscripts, and documentation:** [Creative Commons Attribution 4.0 International (CC BY 4.0)](LICENSE-DOCS) — free to share and adapt for any purpose with credit to Maria Smith / Ernos Labs.
+
+Third-party components, external datasets, and upstream dependencies retain their own terms.

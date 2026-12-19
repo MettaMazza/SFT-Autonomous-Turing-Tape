@@ -11,4 +11,6 @@ url: "https://github.com/MettaMazza/SFT-Autonomous-Turing-Tape"
 repository-code: "https://github.com/MettaMazza/SFT-Autonomous-Turing-Tape"
 version: "1.0.0"
 date-released: "2026-12-16"
-license: "CC-BY-4.0"
+license:
+  - Apache-2.0
+  - CC-BY-4.0
